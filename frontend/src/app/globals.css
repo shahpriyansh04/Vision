@@ -34,6 +34,8 @@
   --marker: #f4e3a3;
   --marker-ink: #2e1930;
   --marker-stroke: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20200%2030%27%20preserveAspectRatio%3D%27none%27%3E%3Cpath%20d%3D%27M1.5%205%20L60%203.4%20L140%204.4%20L199%202.6%20L197.6%2014%20L198.6%2026%20L130%2027.2%20L50%2026.2%20L.6%2027.6%20L2%2016Z%27%20fill%3D%27%23f4e3a3%27/%3E%3C/svg%3E");
+  --good: #3a6049;
+  --partial: #7b5813;
   --radius: 2px;
   /* Lecture slides keep their own colours in both themes */
   --slide: #3e2340;
@@ -44,6 +46,8 @@
 
 .dark {
   color-scheme: dark;
+  --good: #9cc4a8;
+  --partial: #dcb974;
   --background: #1b151d;
   --foreground: #ece5ee;
   --card: #231b26;
@@ -89,6 +93,8 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-good: var(--good);
+  --color-partial: var(--partial);
   --color-slide: var(--slide);
   --color-marker: var(--marker);
   --color-marker-ink: var(--marker-ink);
