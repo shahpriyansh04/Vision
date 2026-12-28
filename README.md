@@ -2,7 +2,7 @@
 
 Turn a YouTube lecture into something you can study from: notes, quizzes, a practice viva and answers to your questions. Built by four people for a hackathon in March 2025.
 
-`Next.js` `Flask` `LangChain` `Pinecone`
+`Next.js` `React` `Redux Toolkit` `Tailwind CSS` `Node.js` `Express` `MongoDB` `Python` `Flask` `LangChain` `Groq` `Llama 3.1` `Pinecone` `Gemini` `Puppeteer`
 
 ![Vision study screen](docs/screenshots/player.webp)
 
