@@ -85,12 +85,23 @@ export function useStudySession() {
   // Put a video in the player and clear what belonged to the last one
   const showVideo = (videoId, fileUrl = "") => {
     const isYoutube = !fileUrl && videoId !== SAMPLE_ID;
-    setVideoSrc(isYoutube ? "" : fileUrl || sampleVideoSrc());
+    const src = isYoutube ? "" : fileUrl || sampleVideoSrc();
+    setVideoSrc(src);
     setYoutubeVideoId(isYoutube ? videoId : "");
     setLoadError("");
     setIsPlaying(false);
     setCurrentTime(0);
     setDuration(0);
+    // Opening the lecture that is already in the player does not create a new one, so start it over
+    if (src && src === videoSrc) {
+      videoRef.current?.load();
+    } else if (isYoutube && videoId === youtubeVideoId) {
+      const player = youtubePlayerRef.current;
+      player?.pauseVideo?.();
+      player?.seekTo?.(0, true);
+      player?.setPlaybackRate?.(1);
+      setDuration(player?.getDuration?.() || 0);
+    }
     setPlaybackRate(1);
     setChatMessages([]);
     setScreenshots([]);
