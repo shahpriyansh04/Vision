@@ -2,6 +2,7 @@
 
 const {UnauthenticatedError} = require('../errors')
 const jwt= require('jsonwebtoken')
+const { jwtSecret }= require('../utils/config')
 
 const authentication=(req,res,next)=>{
     const authHeader=req.headers.authorization;
@@ -12,7 +13,7 @@ const authentication=(req,res,next)=>{
    
     const token = authHeader.split(' ')[1];
 try{
-    const payload=jwt.verify(token, 'thisismyrandomsecret');
+    const payload=jwt.verify(token, jwtSecret);
     // ATTACHING USER TO THE REQUEST OBJ
     req.user={userId: payload.userId, name: payload.name};
     next();

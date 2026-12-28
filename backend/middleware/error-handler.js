@@ -17,9 +17,7 @@ const errorHandlerMiddleware = (err, req, res, next) => {
 
   // Handle Mongoose duplicate key errors
   if (err.code && err.code === 11000) {
-    customError.msg = `Duplicate value entered for ${Object.keys(
-      err.keyValue
-    )} field, please choose another value`;
+    customError.msg = `An account with this ${Object.keys(err.keyValue)} already exists`;
     customError.statusCode = StatusCodes.BAD_REQUEST;
   }
 
@@ -32,6 +30,11 @@ const errorHandlerMiddleware = (err, req, res, next) => {
   // If in development mode, include stack trace
   if (process.env.NODE_ENV === 'development') {
     customError.stack = err.stack;
+  }
+
+  if (customError.statusCode >= 500 && !err.statusCode) {
+    console.error(`${req.method} ${req.path} failed:`, err.name);
+    customError.msg = 'Something went wrong, please try again later';
   }
 
   return res.status(customError.statusCode).json(customError);
