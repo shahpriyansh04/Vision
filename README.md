@@ -4,8 +4,6 @@ Turn a YouTube lecture into something you can study from: notes, quizzes, a prac
 
 ![Vision study screen](docs/screenshots/player.webp)
 
-*The study screen before a video is loaded, with sample text.*
-
 [What we built](#what-we-built) · [Tech stack and why](#tech-stack-and-why) · [Decisions](#decisions-worth-explaining) · [Limits](#limits) · [Run it](#run-it-locally) · [Team](#team)
 
 ## The problem
