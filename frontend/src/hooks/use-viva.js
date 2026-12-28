@@ -153,6 +153,7 @@ export function useViva() {
 
   return {
     audioURL, topics, topic, setTopic, messages, current, isLoading, error, canRecord, isRecording, toggleRecording,
-    answer: `${answer} ${interim}`.trimStart(), setAnswer, askQuestion, sendAnswer,
+    // Words still being recognised are shown after the answer. Without them nothing may be added, or typing breaks.
+    answer: interim ? `${answer} ${interim}`.trimStart() : answer, setAnswer, askQuestion, sendAnswer,
   };
 }
