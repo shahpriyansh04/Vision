@@ -1,6 +1,7 @@
 import { Button } from "./ui/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle,
@@ -22,14 +23,15 @@ export default function LecturesDialog({ title, emptyText, lectures, onOpen, tri
           {lectures.length ? "Choose a lecture to open it." : emptyText}
         </DialogDescription>
         {lectures.map((lecture) => (
-          <Button
-            key={lecture.videoId}
-            variant="outline"
-            className="h-auto min-h-[42px] w-full min-w-0 justify-start py-2 text-left whitespace-normal break-words"
-            onClick={() => onOpen(lecture.videoId)}
-          >
-            {lecture.title}
-          </Button>
+          <DialogClose key={lecture.videoId} asChild>
+            <Button
+              variant="outline"
+              className="h-auto min-h-[42px] w-full min-w-0 justify-start py-2 text-left whitespace-normal break-words"
+              onClick={() => onOpen(lecture.videoId)}
+            >
+              {lecture.title}
+            </Button>
+          </DialogClose>
         ))}
       </DialogContent>
     </Dialog>

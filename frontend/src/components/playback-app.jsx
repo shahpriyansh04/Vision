@@ -144,7 +144,7 @@ export default function PlaybackApp() {
         onNotAvailable={notAvailable}
       />
 
-      <main className="mx-auto max-w-[1680px] px-4 pt-6 pb-28 sm:px-6 xl:px-10">
+      <main className="mx-auto max-w-[1680px] px-4 pt-6 pb-16 sm:px-6 sm:pb-28 xl:px-10">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 lg:flex-nowrap lg:items-center">
           <div className="min-w-0">
             {lecture?.title ? (
@@ -590,8 +590,8 @@ export default function PlaybackApp() {
         </section>
       </main>
 
-      {/* Fixed Quiz Button */}
-      <div className="fixed right-4 bottom-5 z-20 sm:right-6 xl:right-10">
+      {/* Fixed Quiz Button. On phones it would cover the page, and the same button is at the top. */}
+      <div className="fixed right-6 bottom-5 z-20 max-sm:hidden xl:right-10">
         <QuizModal keywords={keywords} className="shadow-[0_3px_8px_rgb(46_25_48/0.18)]" />
       </div>
       <Toaster />

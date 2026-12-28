@@ -36,7 +36,7 @@ export default function VideoPlayer({
       className={cn(
         "@container",
         isMiniplayer &&
-          "fixed right-4 bottom-20 z-30 w-96 max-w-[calc(100vw-2rem)] border border-input bg-background shadow-[0_10px_30px_rgb(27_21_29/0.2)] sm:right-6 xl:right-10"
+          "fixed right-4 bottom-5 sm:bottom-20 z-30 w-96 max-w-[calc(100vw-2rem)] border border-input bg-background shadow-[0_10px_30px_rgb(27_21_29/0.2)] sm:right-6 xl:right-10"
       )}
     >
       {youtubeVideoId ? (

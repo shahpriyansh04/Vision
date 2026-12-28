@@ -37,11 +37,18 @@ export default function AppHeader({
   library, onOpenLecture, onDiscover, onShowPanel, onNotAvailable,
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const openLecture = (videoId) => {
+    setMenuOpen(false);
+    onOpenLecture(videoId);
+  };
 
   return (
     <header
       className="sticky top-0 z-40 border-b bg-background"
-      onKeyDown={(e) => e.key === "Escape" && setMenuOpen(false)}
+      onKeyDown={(e) => {
+        // Key presses in the lecture windows bubble here too, and those close themselves
+        if (e.key === "Escape" && e.currentTarget.contains(e.target)) setMenuOpen(false);
+      }}
     >
       <div className="mx-auto flex h-16 max-w-[1680px] items-center gap-3 px-4 sm:gap-5 sm:px-6 xl:px-10">
         <button
@@ -90,14 +97,14 @@ export default function AppHeader({
             title="Library"
             emptyText="Lectures you save appear here."
             lectures={library.saved}
-            onOpen={onOpenLecture}
+            onOpen={openLecture}
             triggerClassName={cn(NAV_ITEM, "max-lg:border-t")}
           />
           <LecturesDialog
             title="My Courses"
             emptyText="Lectures you have opened appear here."
             lectures={library.opened}
-            onOpen={onOpenLecture}
+            onOpen={openLecture}
             triggerClassName={cn(NAV_ITEM, "max-lg:border-t")}
           />
           <button
