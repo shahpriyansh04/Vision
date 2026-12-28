@@ -221,7 +221,7 @@ export default function QuizReportPage() {
                 </div>
                 <div className="min-w-0 break-words">
                   <p className="font-display text-xl leading-snug text-pretty">{result.text}</p>
-                  <dl className="mt-4 grid gap-x-8 gap-y-3 leading-normal sm:grid-cols-[1fr_1fr_auto]">
+                  <dl className="mt-4 grid gap-x-8 gap-y-3 leading-normal sm:grid-cols-[1fr_1fr_165px]">
                     <div>
                       <dt className="text-sm text-muted-foreground">Your Answer:</dt>
                       <dd className={cn("font-medium", color)}>{result.userAnswer || "Not answered"}</dd>
