@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import DemoBadge from "@/components/demo-badge";
+import { loadReport, summarize } from "@/lib/quiz";
 import {
   BarChart,
   Bar,
@@ -25,37 +27,23 @@ import {
 } from "lucide-react";
 
 export default function QuizReportPage() {
-  const searchParams = useSearchParams();
-  const quizData = searchParams.get("quizData");
-  const [quizReport, setQuizReport] = useState(null);
+  const [report, setReport] = useState();
 
-  useEffect(() => {
-    if (quizData) {
-      const parsedQuizData = JSON.parse(decodeURIComponent(quizData));
-      setQuizReport(parsedQuizData);
-    }
-  }, [quizData]);
+  useEffect(() => setReport(loadReport()), []);
 
-  // Performance analysis
-  const calculatePerformance = () => {
-    if (!quizReport) return null;
+  if (report === undefined) return <div>Loading...</div>;
+  if (!report) {
+    return (
+      <div className="h-screen flex flex-col items-center justify-center gap-4">
+        <p>There is no finished quiz in this tab.</p>
+        <Link href="/test" className="text-purple-700 underline">
+          Back to the lecture
+        </Link>
+      </div>
+    );
+  }
 
-    const correctQuestions = quizReport.attempts.filter((q) => q.isCorrect);
-    const incorrectQuestions = quizReport.attempts.filter((q) => !q.isCorrect);
-
-    return {
-      overallScore: (quizReport.score / quizReport.attempts.length) * 100,
-      correctQuestions,
-      incorrectQuestions,
-      averageTimeTaken:
-        quizReport.attempts.reduce((sum, q) => sum + q.timeTaken, 0) /
-        quizReport.attempts.length,
-    };
-  };
-
-  const performance = calculatePerformance();
-
-  if (!quizReport || !performance) return <div>Loading...</div>;
+  const summary = summarize(report);
 
   const cardColors = [
     "bg-pink-100",
@@ -64,19 +52,14 @@ export default function QuizReportPage() {
     "bg-yellow-100",
   ];
 
-  const timeData = quizReport.attempts.map((q, index) => ({
-    name: `Q${index + 1}`,
-    time: q.timeTaken,
+  const timeData = summary.results.map((result) => ({
+    name: result.label,
+    time: result.timeTaken,
   }));
 
-  const topicData = Array.from(
-    new Set(quizReport.attempts.map((q) => q.questionId))
-  ).map((questionId) => ({
-    name: `Q${questionId}`,
-    value: quizReport.attempts
-      .filter((q) => q.questionId === questionId)
-      .reduce((sum, q) => sum + q.score, 0),
-  }));
+  const scoreData = summary.results
+    .filter((result) => result.score > 0)
+    .map((result) => ({ name: result.label, value: result.score }));
 
   return (
     <div className="container mx-auto p-6 bg-purple-50">
@@ -84,7 +67,9 @@ export default function QuizReportPage() {
       <header className="text-center mb-8">
         <h1 className="text-4xl font-bold text-purple-800">Quiz Report</h1>
         <p className="text-gray-600">
-          Attempted on {new Date().toLocaleDateString()}
+          {report.topic}, attempted on{" "}
+          {new Date(report.finishedAt).toLocaleDateString()}{" "}
+          {report.demo && <DemoBadge>Demo quiz</DemoBadge>}
         </p>
       </header>
 
@@ -94,28 +79,25 @@ export default function QuizReportPage() {
           {
             title: "Score",
             icon: Award,
-            value: `${performance?.overallScore?.toFixed(1)}%`,
-            subtext: `${quizReport?.score} / ${quizReport?.attempts?.length} Points`,
+            value: `${summary.percent.toFixed(1)}%`,
+            subtext: `${summary.score} / ${summary.results.length} Points`,
           },
           {
             title: "Time Taken",
             icon: Clock,
-            value: `${(
-              quizReport?.attempts?.reduce((sum, q) => sum + q.timeTaken, 0) /
-              60
-            )?.toFixed(1)} mins`,
+            value: `${(summary.totalTime / 60).toFixed(1)} mins`,
             subtext: "Total Time",
           },
           {
             title: "Questions",
             icon: BookOpen,
-            value: quizReport?.attempts?.length,
+            value: summary.results.length,
             subtext: "Total Questions",
           },
           {
             title: "Avg. Time per Question",
             icon: Target,
-            value: `${performance?.averageTimeTaken?.toFixed(1)} s`,
+            value: `${summary.averageTime.toFixed(1)} s`,
             subtext: "Per Question",
           },
         ].map((item, index) => (
@@ -155,7 +137,7 @@ export default function QuizReportPage() {
                 }}
               />
               <Tooltip />
-              <Bar dataKey="time" fill="#8884d8" />
+              <Bar dataKey="time" isAnimationActive={false} fill="#8884d8" />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -167,17 +149,18 @@ export default function QuizReportPage() {
           <ResponsiveContainer width="100%" height={300}>
             <PieChart>
               <Pie
-                data={topicData}
+                data={scoreData}
                 cx="50%"
                 cy="50%"
                 outerRadius={80}
                 fill="#8884d8"
                 dataKey="value"
+                isAnimationActive={false}
                 label={({ name, percent }) =>
                   `${name} ${(percent * 100).toFixed(0)}%`
                 }
               >
-                {topicData.map((entry, index) => (
+                {scoreData.map((entry, index) => (
                   <Cell
                     key={`cell-${index}`}
                     fill={
@@ -197,17 +180,14 @@ export default function QuizReportPage() {
         <h2 className="text-2xl font-semibold mb-6 text-purple-700">
           Question Analysis
         </h2>
-        {quizReport?.questions?.map((question, index) => {
-          const attempt = quizReport.attempts.find(
-            (a) => a.questionId === question.id
-          );
+        {summary.results.map((result, index) => {
           return (
             <div
               key={index}
               className={`mb-6 p-4 rounded-lg ${
-                attempt?.score === 1
+                result.score === 1
                   ? "bg-green-100 border-l-4 border-green-500"
-                  : attempt?.score === 0.5
+                  : result.score === 0.5
                   ? "bg-yellow-100 border-l-4 border-yellow-500"
                   : "bg-red-100 border-l-4 border-red-500"
               }`}
@@ -217,54 +197,55 @@ export default function QuizReportPage() {
                   Question {index + 1}
                 </p>
                 <div className="flex items-center">
-                  {attempt?.score === 1 ? (
+                  {result.score === 1 ? (
                     <CheckCircle className="text-green-500 mr-2" size={24} />
-                  ) : attempt?.score === 0.5 ? (
+                  ) : result.score === 0.5 ? (
                     <AlertTriangle className="text-yellow-500 mr-2" size={24} />
                   ) : (
                     <XCircle className="text-red-500 mr-2" size={24} />
                   )}
                   <span
                     className={
-                      attempt?.score === 1
+                      result.score === 1
                         ? "text-green-600 font-bold text-lg"
-                        : attempt?.score === 0.5
+                        : result.score === 0.5
                         ? "text-yellow-600 font-bold text-lg"
                         : "text-red-600 font-bold text-lg"
                     }
                   >
-                    {attempt?.score} / 1
+                    {result.score} / 1
                   </span>
                 </div>
               </div>
               <p className="mb-4 text-gray-800 text-lg font-semibold">
-                {question?.text}
+                {result.text}
               </p>
               <div className="grid md:grid-cols-3 gap-4 text-md">
                 <div>
                   <p className="font-semibold text-gray-700">Your Answer:</p>
                   <p
                     className={
-                      attempt?.score === 1
+                      result.score === 1
                         ? "text-green-600 font-semibold"
-                        : attempt?.score === 0.5
+                        : result.score === 0.5
                         ? "text-yellow-600 font-semibold"
                         : "text-red-600 font-semibold"
                     }
                   >
-                    {attempt?.userAnswer || "Not answered"}
+                    {result.userAnswer || "Not answered"}
                   </p>
                 </div>
                 <div>
                   <p className="font-semibold text-gray-700">Correct Answer:</p>
                   <p className="text-green-600 font-semibold">
-                    {question?.correctAnswer}
+                    {result.correctAnswer}
                   </p>
                 </div>
                 <div>
                   <p className="font-semibold text-gray-700">Time Taken:</p>
                   <p className="text-purple-600 font-semibold">
-                    {attempt?.timeTaken} seconds
+                    {result.timeTaken} seconds
+                    {result.tries > 1 && ", two tries"}
                   </p>
                 </div>
               </div>
@@ -285,11 +266,11 @@ export default function QuizReportPage() {
               Areas to Improve
             </h3>
             <ul className="space-y-2">
-              {performance?.incorrectQuestions?.map((question, index) => (
+              {summary.toImprove.map((result, index) => (
                 <li key={index} className="flex items-center">
-                  <XCircle className="text-red-500 mr-2" size={16} />
+                  <XCircle className="text-red-500 mr-2 shrink-0" size={16} />
                   <span className="text-gray-700">
-                    Question ID: {question.questionId}
+                    {result.label}: {result.text}
                   </span>
                 </li>
               ))}
@@ -301,11 +282,11 @@ export default function QuizReportPage() {
               Strengths
             </h3>
             <ul className="space-y-2">
-              {performance?.correctQuestions?.map((question, index) => (
+              {summary.strengths.map((result, index) => (
                 <li key={index} className="flex items-center">
-                  <CheckCircle className="text-green-500 mr-2" size={16} />
+                  <CheckCircle className="text-green-500 mr-2 shrink-0" size={16} />
                   <span className="text-gray-700">
-                    Question ID: {question.questionId}
+                    {result.label}: {result.text}
                   </span>
                 </li>
               ))}

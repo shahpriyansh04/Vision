@@ -1,11 +1,11 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  async rewrites() {
+  // Links on the landing page that point at something the app already has
+  async redirects() {
     return [
-      {
-        source: "/api/:path*",
-        destination: "http://localhost:8000/api/:path*", // Change to your backend API URL
-      },
+      { source: "/signup", destination: "/register", permanent: false },
+      { source: "/demo", destination: "/test?sample=1", permanent: false },
+      { source: "/features", destination: "/#features", permanent: false },
     ];
   },
 };

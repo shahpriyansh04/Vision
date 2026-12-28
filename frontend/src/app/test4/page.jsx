@@ -1,6 +1,8 @@
 "use client"
 import React, { useState } from 'react';
 import axios from 'axios';
+import { ML_URL } from '@/lib/api';
+import { keyHeaders } from '@/lib/keys';
 
 export default function App() {
   const [file, setFile] = useState(null);
@@ -18,7 +20,8 @@ export default function App() {
       setError('');
       setProgress(0);
       
-      const response = await axios.post('http://localhost:5000/transcribe', formData, {
+      const response = await axios.post(`${ML_URL}/transcribe`, formData, {
+        headers: keyHeaders('ml'),
         onUploadProgress: (progressEvent) => {
           const percent = Math.round(
             (progressEvent.loaded * 100) / progressEvent.total
@@ -40,6 +43,7 @@ export default function App() {
       <div className="upload-box">
         <input
           type="file"
+          aria-label="Video file"
           accept="video/mp4,video/webm,video/quicktime"
           onChange={(e) => setFile(e.target.files[0])}
         />

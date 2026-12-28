@@ -12,12 +12,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from "./ui/select";
 import Link from "next/link";
 
 export default function QuizModal({ keywords }) {
+  const [open, setOpen] = useState(false);
   const [selectedTopic, setSelectedTopic] = useState("");
 
-  const topics = ["Math", "Science", "History", "Geography"];
-
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button className="bg-purple-600 hover:bg-purple-700 gap-1">
           <Award className="h-4 w-4" />
@@ -27,9 +26,14 @@ export default function QuizModal({ keywords }) {
       <DialogContent>
         <DialogTitle>Select a Topic</DialogTitle>
         <DialogDescription>
-          Choose a topic for your quiz from the dropdown below.
+          {keywords?.length
+            ? "Choose a topic for your quiz from the dropdown below."
+            : "Load a lecture first. Its key concepts become the quiz topics."}
         </DialogDescription>
-        <Select onValueChange={(value) => setSelectedTopic(value)}>
+        <Select
+          disabled={!keywords?.length}
+          onValueChange={(value) => setSelectedTopic(value)}
+        >
           <SelectTrigger className="w-full mt-4">
             {selectedTopic ? selectedTopic : "Select a topic"}
           </SelectTrigger>
@@ -42,15 +46,23 @@ export default function QuizModal({ keywords }) {
           </SelectContent>
         </Select>
 
-        <Link
-          href={`/test/quiz/${selectedTopic}`}
-          className="w-full"
-          target="_blank"
+        <Button
+          asChild={!!selectedTopic}
+          disabled={!selectedTopic}
+          className="bg-[#8200DA] w-full hover:bg-[#8200DA] hover:opacity-80"
         >
-          <Button className="bg-[#8200DA] w-full hover:bg-[#8200DA] hover:opacity-80">
-            Take Quiz
-          </Button>
-        </Link>
+          {selectedTopic ? (
+            <Link
+              href={`/test/quiz/${encodeURIComponent(selectedTopic)}`}
+              target="_blank"
+              onClick={() => setOpen(false)}
+            >
+              Take Quiz
+            </Link>
+          ) : (
+            "Take Quiz"
+          )}
+        </Button>
       </DialogContent>
     </Dialog>
   );

@@ -1,27 +1,27 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { login } from "@/utils/auth";
 import { motion } from "framer-motion";
-import { cn } from "@/lib/utils";
-import { useSelector } from "react-redux";
 
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
   const router = useRouter();
-  const { videoSrc, isPlaying, volume, isMuted, currentTime } = useSelector(
-    (state) => state.video
-  );
-
-  console.log(videoSrc, isPlaying, volume, isMuted, currentTime);
-  const handleLogin = async () => {
-    const user = await login(email, password);
-    if (user) {
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+    try {
+      await login(email, password);
       router.push("/test"); // Redirect on success
-    } else {
-      alert("Login failed!");
+    } catch (err) {
+      setError(err.message);
+      setLoading(false);
     }
   };
 
@@ -81,7 +81,10 @@ export default function Login() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.8, delay: 0.5 }}
       >
-        <div className="bg-[#1a1a1a]/50 backdrop-blur-md rounded-xl p-8 border border-white/[0.15] shadow-[0_8px_32px_0_rgba(255,255,255,0.1)]">
+        <form
+          onSubmit={handleLogin}
+          className="bg-[#1a1a1a]/50 backdrop-blur-md rounded-xl p-8 border border-white/[0.15] shadow-[0_8px_32px_0_rgba(255,255,255,0.1)]"
+        >
           <motion.h1
             className="text-3xl font-bold text-center mb-6 bg-clip-text text-transparent bg-gradient-to-r from-green-300 via-white/90 to-blue-300"
             custom={0}
@@ -101,6 +104,7 @@ export default function Login() {
           >
             <input
               type="email"
+              required
               placeholder="Email"
               className="w-full p-3 rounded-lg bg-[#1a1a1a] border border-white/[0.15] text-white placeholder:text-white/50 focus:outline-none focus:ring-2 focus:ring-green-500"
               value={email}
@@ -108,6 +112,7 @@ export default function Login() {
             />
             <input
               type="password"
+              required
               placeholder="Password"
               className="w-full p-3 rounded-lg bg-[#1a1a1a] border border-white/[0.15] text-white placeholder:text-white/50 focus:outline-none focus:ring-2 focus:ring-green-500"
               value={password}
@@ -121,14 +126,23 @@ export default function Login() {
             variants={fadeUpVariants}
             initial="hidden"
             animate="visible"
-            className="w-full mt-6 px-4 py-2 bg-gradient-to-r from-green-500 to-blue-500 text-white rounded-lg font-semibold hover:from-green-600 hover:to-blue-600 transition-all duration-300"
-            onClick={handleLogin}
+            className="w-full mt-6 px-4 py-2 bg-gradient-to-r from-green-500 to-blue-500 text-white rounded-lg font-semibold disabled:opacity-60 hover:from-green-600 hover:to-blue-600 transition-all duration-300"
+            type="submit"
+            disabled={loading}
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
           >
-            Login
+            {loading ? "Please wait..." : "Login"}
           </motion.button>
-        </div>
+          {error && (
+            <p role="alert" className="mt-4 text-center text-sm text-red-400">
+              {error}
+            </p>
+          )}
+          <p className="mt-4 text-center text-sm text-white/60">
+            No account yet? <Link href="/register" className="text-white hover:underline">Sign up</Link>
+          </p>
+        </form>
       </motion.div>
     </div>
   );

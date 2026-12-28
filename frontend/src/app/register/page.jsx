@@ -1,23 +1,29 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { register } from "@/utils/auth";
 import { motion } from "framer-motion";
-import { cn } from "@/lib/utils";
 
 export default function Register() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
   const router = useRouter();
 
-  const handleRegister = async () => {
-    const user = await register(name, email, password);
-    if (user) {
+  const handleRegister = async (e) => {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+    try {
+      await register(name, email, password);
       router.push("/test"); // Redirect on success
-    } else {
-      alert("Registration failed!");
+    } catch (err) {
+      setError(err.message);
+      setLoading(false);
     }
   };
 
@@ -77,7 +83,10 @@ export default function Register() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.8, delay: 0.5 }}
       >
-        <div className="bg-[#1a1a1a]/50 backdrop-blur-md rounded-xl p-8 border border-white/[0.15] shadow-[0_8px_32px_0_rgba(255,255,255,0.1)]">
+        <form
+          onSubmit={handleRegister}
+          className="bg-[#1a1a1a]/50 backdrop-blur-md rounded-xl p-8 border border-white/[0.15] shadow-[0_8px_32px_0_rgba(255,255,255,0.1)]"
+        >
           <motion.h1
             className="text-3xl font-bold text-center mb-6 bg-clip-text text-transparent bg-gradient-to-r from-green-300 via-white/90 to-blue-300"
             custom={0}
@@ -97,6 +106,7 @@ export default function Register() {
           >
             <input
               type="text"
+              required
               placeholder="Name"
               className="w-full p-3 rounded-lg bg-[#1a1a1a] border border-white/[0.15] text-white placeholder:text-white/50 focus:outline-none focus:ring-2 focus:ring-green-500"
               value={name}
@@ -104,6 +114,7 @@ export default function Register() {
             />
             <input
               type="email"
+              required
               placeholder="Email"
               className="w-full p-3 rounded-lg bg-[#1a1a1a] border border-white/[0.15] text-white placeholder:text-white/50 focus:outline-none focus:ring-2 focus:ring-green-500"
               value={email}
@@ -111,6 +122,7 @@ export default function Register() {
             />
             <input
               type="password"
+              required
               placeholder="Password"
               className="w-full p-3 rounded-lg bg-[#1a1a1a] border border-white/[0.15] text-white placeholder:text-white/50 focus:outline-none focus:ring-2 focus:ring-green-500"
               value={password}
@@ -124,14 +136,23 @@ export default function Register() {
             variants={fadeUpVariants}
             initial="hidden"
             animate="visible"
-            className="w-full mt-6 px-4 py-2 bg-gradient-to-r from-green-500 to-blue-500 text-white rounded-lg font-semibold hover:from-green-600 hover:to-blue-600 transition-all duration-300"
-            onClick={handleRegister}
+            className="w-full mt-6 px-4 py-2 bg-gradient-to-r from-green-500 to-blue-500 text-white rounded-lg font-semibold disabled:opacity-60 hover:from-green-600 hover:to-blue-600 transition-all duration-300"
+            type="submit"
+            disabled={loading}
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
           >
-            Sign Up
+            {loading ? "Please wait..." : "Sign Up"}
           </motion.button>
-        </div>
+          {error && (
+            <p role="alert" className="mt-4 text-center text-sm text-red-400">
+              {error}
+            </p>
+          )}
+          <p className="mt-4 text-center text-sm text-white/60">
+            Already have an account? <Link href="/login" className="text-white hover:underline">Login</Link>
+          </p>
+        </form>
       </motion.div>
     </div>
   );

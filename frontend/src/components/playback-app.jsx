@@ -1,16 +1,15 @@
 "use client";
-import { useRouter } from "next/navigation";
-import { logout } from "@/utils/auth";
-import { useState, useRef, useEffect } from "react";
+import NextLink from "next/link";
+import { useStudySession } from "@/hooks/use-study-session";
+import { SAMPLE_TITLE, formatTime } from "@/lib/lecture";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import axios from "axios";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Slider } from "@/components/ui/slider";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import {
@@ -31,6 +30,7 @@ import {
   ChevronDown,
   Menu,
   Bell,
+  Settings,
   Search,
   Bookmark,
   Clock3,
@@ -40,229 +40,25 @@ import {
   Maximize2,
   Minimize2,
   Camera,
-  Link,
+  Link as LinkIcon,
   Info,
   Loader2,
 } from "lucide-react";
 import {
   BackgroundBeams,
   BackgroundGradient,
-  TextGenerateEffect,
   SparklesCore,
   HoverBorderGradient,
 } from "@/components/ui/acaternity";
-import { toast } from "@/components/ui/use-toast";
 import { Toaster } from "@/components/ui/toaster";
 import QuizModal from "./quiz-modal";
-import { SearchPage } from "@/app/test3/page";
-import { model, generationConfig, safetySettings } from "@/lib/ai";
-import html2canvas from "html2canvas";
+import DemoBadge from "./demo-badge";
+import LecturesDialog from "./lectures-dialog";
+import Markdown from "./markdown";
+import { SearchPage } from "./search-page";
 
-export default function PlaybackApp() {
-  const [activeTab, setActiveTab] = useState("transcript");
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [volume, setVolume] = useState(0.7);
-  const [isMuted, setIsMuted] = useState(false);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(0);
-  const [playbackRate, setPlaybackRate] = useState(1);
-  const [videoSrc, setVideoSrc] = useState("");
-  const [isDragging, setIsDragging] = useState(false);
-  const [chatMessages, setChatMessages] = useState([]);
-  const [messageInput, setMessageInput] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const [layoutMode, setLayoutMode] = useState("balanced");
-  const [timerActive, setTimerActive] = useState(false);
-  const [timerSeconds, setTimerSeconds] = useState(0);
-  const [timerInterval, setTimerIntervalState] = useState(null);
-
-  const [selectedTimestampObject, setSelectedTimestampObject] = useState();
-  const [selectedLoading, setSelectedLoading] = useState(false);
-  const [selectedTimestampData, setSelectedTimestampData] = useState();
-  const [notes, setNotes] = useState([
-    "Take notes on key concepts",
-    "Remember to review the transcript",
-  ]);
-  const [newNote, setNewNote] = useState("");
-  const [darkMode, setDarkMode] = useState(false);
-
-  const [videoData, setVideoData] = useState();
-
-  // New state for YouTube functionality
-  const [youtubeUrl, setYoutubeUrl] = useState("");
-  const [youtubeVideoId, setYoutubeVideoId] = useState("");
-  const [screenshots, setScreenshots] = useState([]);
-  const [videoExplanations, setVideoExplanations] = useState({});
-  const [selectedTimestamp, setSelectedTimestamp] = useState(null);
-  const [isMiniplayer, setIsMiniplayer] = useState(false);
-  const [showUrlInput, setShowUrlInput] = useState(true);
-  const [timestamps, setTimestamps] = useState([]);
-  const [keywords, setKeywords] = useState([]);
-  const [loading, setLoading] = useState(false);
-  console.log(selectedTimestampData);
-
-  const videoRef = useRef(null);
-  const fileInputRef = useRef(null);
-  const youtubePlayerRef = useRef(null);
-  const canvasRef = useRef(null);
-  const [user, setUser] = useState({ name: "Guest" });
-  const router = useRouter();
-
-  // useEffect(() => {
-  //   const token = localStorage.getItem("token");
-  //   console.log(token);
-  //   if (!token) {
-  //     router.push("/");
-  //   } else {
-  //     // Decode JWT or fetch user details from backend
-  //     const decodedUser = JSON.parse(atob(token.split(".")[1])); // Decoding JWT
-  //     console.log(decodedUser);
-  //     setUser(decodedUser);
-  //   }
-  // }, [router]);
-
-  const handleLogout = () => {
-    logout();
-    router.push("/");
-  };
-
-  useEffect(() => {
-    if (darkMode) {
-      document.documentElement.classList.add("dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-    }
-  }, [darkMode]);
-
-  useEffect(() => {
-    if (timerActive) {
-      const interval = setInterval(() => {
-        setTimerSeconds((prev) => prev + 1);
-      }, 1000);
-      setTimerIntervalState(interval);
-      return () => clearInterval(interval);
-    } else if (timerInterval) {
-      clearInterval(timerInterval);
-      setTimerIntervalState(null);
-    }
-  }, [timerActive, timerInterval]);
-
-  // Load YouTube IFrame API
-  useEffect(() => {
-    // Load the YouTube IFrame API script
-    const tag = document.createElement("script");
-    tag.src = "https://www.youtube.com/iframe_api";
-    const firstScriptTag = document.getElementsByTagName("script")[0];
-    firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
-
-    // Define the onYouTubeIframeAPIReady function
-    window.onYouTubeIframeAPIReady = () => {
-      if (youtubeVideoId) {
-        initYouTubePlayer();
-      }
-    };
-
-    return () => {
-      // Clean up
-      window.onYouTubeIframeAPIReady = null;
-    };
-  }, [youtubeVideoId]);
-
-  // Initialize YouTube player when video ID changes
-  useEffect(() => {
-    if (youtubeVideoId && window.YT && window.YT.Player) {
-      initYouTubePlayer();
-    }
-  }, [youtubeVideoId]);
-
-  const initYouTubePlayer = () => {
-    if (youtubePlayerRef.current) {
-      // Destroy existing player if any
-      youtubePlayerRef.current = null;
-    }
-
-    youtubePlayerRef.current = new window.YT.Player("youtube-player", {
-      videoId: youtubeVideoId,
-      playerVars: {
-        autoplay: 0,
-        controls: 1,
-        rel: 0,
-        fs: 1,
-        modestbranding: 1,
-      },
-      events: {
-        onReady: onPlayerReady,
-        onStateChange: onPlayerStateChange,
-      },
-    });
-  };
-
-  const onPlayerReady = (event) => {
-    // Player is ready
-    setDuration(event.target.getDuration());
-    setShowUrlInput(false);
-
-    // Generate timestamps based on video duration
-    generateTimestamps(event.target.getDuration());
-  };
-
-  const onPlayerStateChange = (event) => {
-    // Update playing state
-    setIsPlaying(event.data === window.YT.PlayerState.PLAYING);
-
-    // Update current time
-    if (youtubePlayerRef.current) {
-      const timeUpdateInterval = setInterval(() => {
-        if (youtubePlayerRef.current) {
-          setCurrentTime(youtubePlayerRef.current.getCurrentTime());
-        } else {
-          clearInterval(timeUpdateInterval);
-        }
-      }, 1000);
-
-      return () => clearInterval(timeUpdateInterval);
-    }
-  };
-
-  const generateTimestamps = (duration) => {
-    // Generate timestamps every 30 seconds or at key points
-    const timestamps = [];
-    const interval = 30; // seconds
-
-    for (let time = 0; time < duration; time += interval) {
-      timestamps.push({
-        time,
-        title: `Timestamp at ${formatTime(time)}`,
-      });
-    }
-
-    // Update topics with these timestamps
-    setTopics(timestamps);
-
-    // Generate mock explanations for each timestamp
-    const explanations = {};
-    timestamps.forEach((timestamp) => {
-      explanations[timestamp.time] = `At ${formatTime(
-        timestamp.time
-      )}, the video discusses important concepts related to this section. This is a key moment in the presentation that highlights core principles.`;
-    });
-
-    setVideoExplanations(explanations);
-  };
-
-  const formatTimerTime = (totalSeconds) => {
-    const hours = Math.floor(totalSeconds / 3600);
-    const minutes = Math.floor((totalSeconds % 3600) / 60);
-    const seconds = totalSeconds % 60;
-    return `${hours.toString().padStart(2, "0")}:${minutes
-      .toString()
-      .padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
-  };
-
-  console.log(videoData);
-
-  const [transcript, setTranscript] = useState(`
-# Introduction to Machine Learning
+// Shown until a lecture is loaded
+const PLACEHOLDER_NOTES = `# Introduction to Machine Learning
 
 ## Basic Concepts
 
@@ -282,242 +78,29 @@ Unlike traditional programming, where explicit instructions are provided, machin
 - **Supervised Learning**: Training with labeled data
 - **Unsupervised Learning**: Finding patterns in unlabeled data
 - **Reinforcement Learning**: Learning through trial and error
-  `);
+`;
 
-  const [topics, setTopics] = useState([
-    { title: "Introduction to Machine Learning", time: 10 },
-    { title: "Supervised vs Unsupervised Learning", time: 30 },
-    { title: "Feature Extraction Techniques", time: 60 },
-    { title: "Model Training Fundamentals", time: 90 },
-    { title: "Evaluation Metrics", time: 120 },
-    { title: "Real-world Applications", time: 150 },
-    { title: "Future Trends in AI", time: 180 },
-  ]);
+const formatTimerTime = (totalSeconds) =>
+  [totalSeconds / 3600, (totalSeconds % 3600) / 60, totalSeconds % 60]
+    .map((part) => Math.floor(part).toString().padStart(2, "0"))
+    .join(":");
 
-  const handleFileChange = (event) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      const url = URL.createObjectURL(file);
-      setVideoSrc(url);
-      setYoutubeVideoId(""); // Clear YouTube video if local file is selected
-    }
-  };
-
-  const handleDragOver = (e) => {
-    e.preventDefault();
-    setIsDragging(true);
-  };
-
-  const handleDragLeave = () => {
-    setIsDragging(false);
-  };
-
-  const handleDrop = (e) => {
-    e.preventDefault();
-    setIsDragging(false);
-
-    const file = e.dataTransfer.files?.[0];
-    if (file && file.type.startsWith("video/")) {
-      const url = URL.createObjectURL(file);
-      setVideoSrc(url);
-      setYoutubeVideoId(""); // Clear YouTube video if local file is selected
-    }
-  };
-
-  const togglePlay = () => {
-    if (youtubeVideoId && youtubePlayerRef.current) {
-      if (isPlaying) {
-        youtubePlayerRef.current.pauseVideo();
-      } else {
-        youtubePlayerRef.current.playVideo();
-      }
-      setIsPlaying(!isPlaying);
-    } else if (videoRef.current) {
-      if (isPlaying) {
-        videoRef.current.pause();
-      } else {
-        videoRef.current.play();
-      }
-      setIsPlaying(!isPlaying);
-    }
-  };
-
-  const toggleMute = () => {
-    if (youtubeVideoId && youtubePlayerRef.current) {
-      if (isMuted) {
-        youtubePlayerRef.current.unMute();
-      } else {
-        youtubePlayerRef.current.mute();
-      }
-      setIsMuted(!isMuted);
-    } else if (videoRef.current) {
-      videoRef.current.muted = !isMuted;
-      setIsMuted(!isMuted);
-    }
-  };
-
-  const handleVolumeChange = (value) => {
-    const newVolume = value[0];
-    setVolume(newVolume);
-
-    if (youtubeVideoId && youtubePlayerRef.current) {
-      youtubePlayerRef.current.setVolume(newVolume * 100);
-    } else if (videoRef.current) {
-      videoRef.current.volume = newVolume;
-    }
-  };
-
-  const handleTimeUpdate = () => {
-    if (videoRef.current) {
-      setCurrentTime(videoRef.current.currentTime);
-    }
-  };
-
-  const handleLoadedMetadata = () => {
-    if (videoRef.current) {
-      setDuration(videoRef.current.duration);
-    }
-  };
-
-  const handleSeek = (value) => {
-    const seekTime = value[0];
-
-    if (youtubeVideoId && youtubePlayerRef.current) {
-      youtubePlayerRef.current.seekTo(seekTime);
-      setCurrentTime(seekTime);
-    } else if (videoRef.current) {
-      videoRef.current.currentTime = seekTime;
-      setCurrentTime(seekTime);
-    }
-  };
-
-  const handleFullscreen = () => {
-    if (youtubeVideoId) {
-      // For YouTube videos, use the iframe API
-      if (document.fullscreenElement) {
-        document.exitFullscreen();
-      } else {
-        const iframe = document.getElementById("youtube-player");
-        if (iframe) {
-          iframe.requestFullscreen();
-        }
-      }
-    } else if (videoRef.current) {
-      if (document.fullscreenElement) {
-        document.exitFullscreen();
-      } else {
-        videoRef.current.requestFullscreen();
-      }
-    }
-  };
-
-  const setPlaybackSpeed = (speed) => {
-    if (youtubeVideoId && youtubePlayerRef.current) {
-      youtubePlayerRef.current.setPlaybackRate(speed);
-    } else if (videoRef.current) {
-      videoRef.current.playbackRate = speed;
-    }
-    setPlaybackRate(speed);
-  };
-
-  const jumpToTimestamp = (seconds) => {
-    if (youtubeVideoId && youtubePlayerRef.current) {
-      youtubePlayerRef.current.seekTo(seconds);
-      setCurrentTime(seconds);
-      if (!isPlaying) {
-        youtubePlayerRef.current.playVideo();
-        setIsPlaying(true);
-      }
-    } else if (videoRef.current) {
-      videoRef.current.currentTime = seconds;
-      setCurrentTime(seconds);
-      if (!isPlaying) {
-        videoRef.current.play();
-        setIsPlaying(true);
-      }
-    }
-
-    // Set the selected timestamp for explanation
-    setSelectedTimestamp(seconds);
-  };
-
-  const formatTime = (seconds) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
-    return `${mins.toString().padStart(2, "0")}:${secs
-      .toString()
-      .padStart(2, "0")}`;
-  };
-
-  const downloadTranscript = () => {
-    const element = document.createElement("a");
-    const file = new Blob([transcript], { type: "text/plain" });
-    element.href = URL.createObjectURL(file);
-    element.download = "transcript.pdf";
-    document.body.appendChild(element);
-    element.click();
-    document.body.removeChild(element);
-  };
-
-  const sendMessage = async () => {
-    console.log("sending message");
-    if (messageInput.trim() === "") return;
-
-    // Add user message
-    setChatMessages([
-      ...chatMessages,
-      { sender: "user", message: messageInput },
-    ]);
-    setIsLoading(true);
-
-    try {
-      // Send the user's message to the API
-      const response = await axios.post("http://localhost:5001/query", {
-        query: messageInput,
-      });
-
-      // Add the AI response to the chat
-      setChatMessages([
-        ...chatMessages,
-        { sender: "user", message: messageInput },
-        { sender: "ai", message: response.data.response },
-      ]);
-    } catch (error) {
-      console.error("Failed to fetch AI response:", error);
-      setChatMessages([
-        ...chatMessages,
-        { sender: "user", message: messageInput },
-        {
-          sender: "ai",
-          message: "Failed to fetch AI response. Please try again.",
-        },
-      ]);
-    } finally {
-      setMessageInput("");
-      setIsLoading(false);
-    }
-  };
-  const addNote = () => {
-    if (newNote.trim() !== "") {
-      setNotes([...notes, newNote]);
-      setNewNote("");
-    }
-  };
-
-  const deleteNote = (index) => {
-    const updatedNotes = [...notes];
-    updatedNotes.splice(index, 1);
-    setNotes(updatedNotes);
-  };
-
-  const toggleTimer = () => {
-    setTimerActive(!timerActive);
-  };
-
-  const resetTimer = () => {
-    setTimerSeconds(0);
-    setTimerActive(false);
-  };
+export default function PlaybackApp() {
+  const {
+    user, handleLogout, darkMode, setDarkMode, activeTab, setActiveTab, layoutMode, setLayoutMode,
+    searchText, searchTranscript, visibleTranscript, transcript, spokenAt,
+    lecture, keywords, isSample, loading, loadError,
+    youtubeUrl, setYoutubeUrl, submitYoutubeUrl, openSample, showUrlInput, setShowUrlInput,
+    videoSrc, youtubeVideoId, videoRef, youtubeHostRef, canvasRef, fileInputRef, videoEvents,
+    handleFileChange, isDragging, handleDragOver, handleDragLeave, handleDrop,
+    isPlaying, togglePlay, volume, handleVolumeChange, isMuted, toggleMute, currentTime, duration, handleSeek,
+    playbackRate, setPlaybackSpeed, isMiniplayer, toggleMiniplayer, handleFullscreen, jumpToTimestamp,
+    screenshots, capturing, moment, setMoment, takeScreenshot,
+    chatMessages, messageInput, setMessageInput, isLoading, sendMessage,
+    library, openLecture, saveToLibrary, notAvailable, shareLecture, openViva, downloadPdf,
+    notes, newNote, setNewNote, addNote, deleteNote,
+    timerActive, timerSeconds, toggleTimer, resetTimer, analytics,
+  } = useStudySession();
 
   const getLayoutClasses = () => {
     switch (layoutMode) {
@@ -539,259 +122,7 @@ Unlike traditional programming, where explicit instructions are provided, machin
     }
   };
 
-  // Extract YouTube video ID from URL
-  const extractYoutubeId = (url) => {
-    const regExp =
-      /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
-    const match = url.match(regExp);
-    return match && match[2].length === 11 ? match[2] : null;
-  };
-
-  // Handle YouTube URL submission
-  const handleYoutubeUrlSubmit = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    const videoId = extractYoutubeId(youtubeUrl);
-
-    if (videoId) {
-      setYoutubeVideoId(videoId);
-
-      const res = await fetch("http://localhost:5001/all", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          youtube_url: youtubeUrl,
-        }),
-      });
-
-      const data = await res.json();
-
-      setVideoData(data);
-      setTranscript(data.notes);
-      setKeywords(data.keywords.split(",").map((keyword) => keyword.trim()));
-      setTimestamps(data.transcript_with_timestamps);
-      console.log(timestamps);
-      setVideoSrc(""); // Clear local video if YouTube is selected
-      setLoading(false);
-      toast("YouTube Video Loaded", {
-        description: "The video has been loaded successfully.",
-      });
-    } else {
-      toast("Invalid YouTube URL", {
-        description: "Please enter a valid YouTube video URL.",
-      });
-    }
-
-    setLoading(false);
-  };
-
-  console.log(keywords, timestamps);
-  const encodedKeywords = keywords.map((keyword) =>
-    encodeURIComponent(keyword)
-  );
-
-  // Replace your current takeScreenshot function with this updated version
-
-  const takeScreenshot = async () => {
-    if (youtubeVideoId) {
-      // For YouTube videos
-      const currentTime = youtubePlayerRef.current?.getCurrentTime() || 0;
-      const wasPlaying = youtubePlayerRef.current?.getPlayerState() === 1;
-
-      // Pause video temporarily
-      if (wasPlaying && youtubePlayerRef.current) {
-        youtubePlayerRef.current.pauseVideo();
-      }
-
-      try {
-        console.log("Capturing YouTube screenshot at", formatTime(currentTime));
-
-        // Call the backend API to get the screenshot
-        const response = await fetch(
-          "http://localhost:8000/api/screenshots/youtube",
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              videoId: youtubeVideoId,
-              timestamp: currentTime,
-            }),
-          }
-        );
-
-        if (!response.ok) {
-          throw new Error("Screenshot API request failed");
-        }
-
-        // Parse the JSON response
-        const responseData = await response.json();
-        console.log("Screenshot response:", responseData);
-        setSelectedTimestampData(responseData);
-        if (responseData.success && responseData.filePath) {
-          // Extract just the filename from the full path
-          const filename = responseData.filePath.split("/").pop();
-
-          // Add small delay to ensure file is written
-          await new Promise((resolve) => setTimeout(resolve, 500));
-
-          // Create a data URL using FileReader (read directly from disk)
-          try {
-            // Instead of trying to load from a URL path, read the file directly
-            // since it's on the same machine, we'll use the full path
-            const fullPath = responseData.filePath;
-
-            // Create a URL that can be displayed immediately in the browser
-            // For development purposes, we can use the timestamp to force a reload and bypass cache
-            const timestamp = new Date().getTime();
-            const screenshotUrl = `http://localhost:8000/screenshots/${filename}?t=${timestamp}`;
-
-            // Add to screenshots array with proper URL
-            const newScreenshot = {
-              time: currentTime,
-              dataUrl: screenshotUrl,
-              explanation: `Screenshot at ${formatTime(currentTime)}`,
-              filePath: responseData.filePath,
-            };
-
-            setScreenshots((prevScreenshots) => [
-              ...prevScreenshots,
-              newScreenshot,
-            ]);
-            console.log("Screenshot captured successfully");
-          } catch (fileError) {
-            console.error("Error reading screenshot file:", fileError);
-            throw fileError;
-          }
-        } else {
-          throw new Error("Invalid screenshot response");
-        }
-      } catch (error) {
-        console.error("Screenshot API error:", error);
-
-        // Use fallback method for screenshot
-        fallbackScreenshot(currentTime, wasPlaying);
-      } finally {
-        // Resume playing if it was playing before
-        if (wasPlaying && youtubePlayerRef.current) {
-          youtubePlayerRef.current.playVideo();
-        }
-      }
-    } else if (videoRef.current) {
-      // For local videos - keep existing implementation
-      const video = videoRef.current;
-      const canvas = canvasRef.current;
-      const currentTime = video.currentTime;
-      const wasPlaying = !video.paused;
-
-      // Pause to get clear screenshot
-      video.pause();
-
-      try {
-        if (!canvas) throw new Error("Canvas not available");
-
-        // Set canvas size to match video dimensions
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
-        const ctx = canvas.getContext("2d");
-
-        // Draw the current video frame
-        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-
-        // Add timestamp overlay
-        ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
-        ctx.fillRect(0, canvas.height - 30, canvas.width, 30);
-        ctx.fillStyle = "white";
-        ctx.font = "bold 14px Arial";
-        ctx.fillText(
-          `Time: ${formatTime(currentTime)}`,
-          10,
-          canvas.height - 10
-        );
-
-        // Get the screenshot as data URL
-        const dataUrl = canvas.toDataURL("image/png");
-
-        // Save the screenshot
-        const newScreenshot = {
-          time: currentTime,
-          dataUrl,
-          explanation: `Screenshot at ${formatTime(currentTime)}`,
-        };
-
-        setScreenshots((prevScreenshots) => [
-          ...prevScreenshots,
-          newScreenshot,
-        ]);
-
-        // Resume playing if needed
-        if (wasPlaying) {
-          video.play();
-        }
-      } catch (error) {
-        console.error("Local video screenshot error:", error);
-
-        // Resume playing if needed
-        if (wasPlaying) {
-          video.play();
-        }
-      }
-    }
-  };
-
-  // Toggle miniplayer mode
-  const toggleMiniplayer = () => {
-    setIsMiniplayer(!isMiniplayer);
-  };
-
   const layoutClasses = getLayoutClasses();
-
-  const fetchDate = async () => {
-    console.log("here");
-
-    const parts = [
-      {
-        text: "You are expert at detecting errors and improving the efficiency of the given code.If there are any errors in the code, keep the first line specifying the error in short and then begin to explain ways to resolve the error. Further irrespective of any error or not give ways to improve the efficiency of code and give the code in an improved format which is precise and most efficient.For the errors, if any focus on the biggest error and then the small ones.Most importantly, return the output in mdx form only",
-      },
-      { text: "hello world" },
-    ];
-    let input;
-    const result = await model.generateContent({
-      contents: [{ role: "user", parts }],
-      generationConfig,
-      safetySettings,
-    });
-
-    setSelectedTimestampData(result);
-  };
-
-  const handleSelectedTimestampClick = (timestamp) => {
-    console.log("clicked", timestamp);
-    setSelectedTimestamp(timestamp);
-
-    const timestampObject = timestamps.find(
-      (timestamp) =>
-        selectedTimestamp >= timestamp.start &&
-        selectedTimestamp <= timestamp.end
-    );
-
-    console.log(selectedTimestamp);
-
-    if (timestampObject !== undefined) {
-      console.log("Selected timestamp belongs to:", timestampObject);
-      setSelectedTimestampObject(timestampObject);
-      fetchDate();
-
-      // Perform any additional actions with the found timestampObject
-    } else {
-      console.log(
-        "Selected timestamp does not belong to any timestamp object."
-      );
-    }
-  };
 
   return (
     <div className={`min-h-screen ${darkMode ? "dark" : ""}`}>
@@ -812,16 +143,30 @@ Unlike traditional programming, where explicit instructions are provided, machin
             </div>
 
             <div className="hidden md:flex items-center gap-6">
-              <Button variant="ghost" className="text-sm">
+              <Button
+                variant="ghost"
+                className="text-sm"
+                onClick={() => setActiveTab("discover")}
+              >
                 Discover
               </Button>
-              <Button variant="ghost" className="text-sm">
-                Library
-              </Button>
-              <Button variant="ghost" className="text-sm">
-                My Courses
-              </Button>
-              <Button variant="ghost" className="text-sm">
+              <LecturesDialog
+                title="Library"
+                emptyText="Lectures you save appear here."
+                lectures={library.saved}
+                onOpen={openLecture}
+              />
+              <LecturesDialog
+                title="My Courses"
+                emptyText="Lectures you have opened appear here."
+                lectures={library.opened}
+                onOpen={openLecture}
+              />
+              <Button
+                variant="ghost"
+                className="text-sm"
+                onClick={() => notAvailable("Community")}
+              >
                 Community
               </Button>
             </div>
@@ -832,19 +177,35 @@ Unlike traditional programming, where explicit instructions are provided, machin
                 <Input
                   type="search"
                   placeholder="Search..."
+                  aria-label="Search transcript"
+                  value={searchText}
+                  onChange={(e) => searchTranscript(e.target.value)}
                   className="w-[200px] pl-8 rounded-full bg-background"
                 />
               </div>
 
-              <Button variant="ghost" size="icon" className="relative">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="relative"
+                aria-label="Notifications"
+                onClick={() => notAvailable("Notifications")}
+              >
                 <Bell className="h-5 w-5" />
                 <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-medium text-white">
                   3
                 </span>
               </Button>
 
+              <Button variant="ghost" size="icon" asChild>
+                <NextLink href="/settings" aria-label="Settings">
+                  <Settings className="h-5 w-5" />
+                </NextLink>
+              </Button>
+
               <div className="flex items-center gap-2">
                 <Switch
+                  id="dark-mode"
                   checked={darkMode}
                   onCheckedChange={setDarkMode}
                   className="data-[state=checked]:bg-purple-600"
@@ -856,15 +217,15 @@ Unlike traditional programming, where explicit instructions are provided, machin
 
               <div className="flex items-center gap-2">
                 <Avatar>
-                  <AvatarImage
-                    src="/placeholder.svg?height=32&width=32"
-                    alt="User"
-                  />
-                  <AvatarFallback>{user.name.slice(0, 1)}</AvatarFallback>
+                  <AvatarFallback>{(user?.name || "Guest").slice(0, 1).toUpperCase()}</AvatarFallback>
                 </Avatar>
-                <button className="hidden md:block" onClick={handleLogout}>
-                  <div className="text-sm font-medium">{user.name} </div>
-                  <div className="text-xs text-muted-foreground">LogOut</div>
+                <button className="text-left" onClick={handleLogout}>
+                  <div className="text-sm font-medium">
+                    {user?.name || "Guest"}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    {user ? "LogOut" : "Login"}
+                  </div>
                 </button>
                 <ChevronDown className="h-4 w-4 text-muted-foreground" />
               </div>
@@ -875,14 +236,44 @@ Unlike traditional programming, where explicit instructions are provided, machin
         <main className="container mx-auto px-4 py-6 relative z-10">
           <div className="mb-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <div></div>
+              <div>
+                {lecture?.title && (
+                  <h2 className="text-lg font-semibold">{lecture.title}</h2>
+                )}
+                {isSample && (
+                  <p className="text-sm text-muted-foreground">
+                    Built-in sample lecture
+                  </p>
+                )}
+              </div>
 
-              <div className="flex items-center gap-2">
-                <Button variant="outline" size="sm" className="gap-1">
+              <div className="flex flex-wrap items-center gap-2">
+                {!showUrlInput && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1"
+                    onClick={() => setShowUrlInput(true)}
+                  >
+                    <LinkIcon className="h-4 w-4" />
+                    Load another
+                  </Button>
+                )}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1"
+                  onClick={saveToLibrary}
+                >
                   <Bookmark className="h-4 w-4" />
                   Save
                 </Button>
-                <Button variant="outline" size="sm" className="gap-1">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1"
+                  onClick={shareLecture}
+                >
                   <Share className="h-4 w-4" />
                   Share
                 </Button>
@@ -890,14 +281,10 @@ Unlike traditional programming, where explicit instructions are provided, machin
 
                 <Button
                   className="bg-purple-600 hover:bg-purple-700 gap-1"
-                  onClick={() => {
-                    router.push("/test/viva/?keywords=" + encodedKeywords);
-                  }}
+                  onClick={openViva}
                 >
-                  {/* <Link href={`/test/viva?keywords=${encodedKeywords}`}> */}
                   <Award className="h-4 w-4" />
                   Viva
-                  {/* </Link> */}
                 </Button>
               </div>
             </div>
@@ -907,28 +294,47 @@ Unlike traditional programming, where explicit instructions are provided, machin
           {showUrlInput && (
             <div className="mb-6 bg-white dark:bg-slate-900 rounded-xl shadow-md p-6">
               <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
-                <Link className="h-5 w-5 text-purple-600" />
+                <LinkIcon className="h-5 w-5 text-purple-600" />
                 Enter YouTube Video URL
               </h2>
-              <form onSubmit={handleYoutubeUrlSubmit} className="flex gap-2">
+              <form onSubmit={submitYoutubeUrl} className="flex flex-wrap gap-2">
                 <Input
                   type="text"
                   placeholder="https://www.youtube.com/watch?v=..."
+                  aria-label="YouTube video URL"
                   value={youtubeUrl}
                   onChange={(e) => setYoutubeUrl(e.target.value)}
                   className="flex-1"
                 />
                 <Button
                   type="submit"
+                  disabled={loading}
                   className="bg-purple-600 hover:bg-purple-700"
                 >
                   Load Video
                 </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={loading}
+                  onClick={openSample}
+                >
+                  Open sample lecture
+                </Button>
               </form>
               <p className="text-sm text-muted-foreground mt-2">
                 Enter a valid YouTube URL to load the video and access timestamp
-                features
+                features. No link at hand? Open the built-in sample lecture:{" "}
+                {SAMPLE_TITLE}
               </p>
+              {loadError && (
+                <p
+                  role="alert"
+                  className="text-sm text-red-600 dark:text-red-400 mt-2"
+                >
+                  {loadError}
+                </p>
+              )}
             </div>
           )}
 
@@ -939,6 +345,8 @@ Unlike traditional programming, where explicit instructions are provided, machin
               variant={layoutMode === "balanced" ? "default" : "outline"}
               size="sm"
               onClick={() => setLayoutMode("balanced")}
+              aria-label="Balanced layout"
+              title="Balanced layout"
               className={
                 layoutMode === "balanced"
                   ? "bg-purple-600 hover:bg-purple-700"
@@ -951,6 +359,8 @@ Unlike traditional programming, where explicit instructions are provided, machin
               variant={layoutMode === "video" ? "default" : "outline"}
               size="sm"
               onClick={() => setLayoutMode("video")}
+              aria-label="Large video"
+              title="Large video"
               className={
                 layoutMode === "video"
                   ? "bg-purple-600 hover:bg-purple-700"
@@ -963,6 +373,8 @@ Unlike traditional programming, where explicit instructions are provided, machin
               variant={layoutMode === "content" ? "default" : "outline"}
               size="sm"
               onClick={() => setLayoutMode("content")}
+              aria-label="Large notes"
+              title="Large notes"
               className={
                 layoutMode === "content"
                   ? "bg-purple-600 hover:bg-purple-700"
@@ -1027,30 +439,25 @@ Unlike traditional programming, where explicit instructions are provided, machin
                     </div>
                   ) : (
                     <div
-                      className={`relative ${
+                      className={`${
                         isMiniplayer
-                          ? "fixed bottom-4 right-4 z-50 w-80 shadow-lg rounded-lg overflow-hidden"
-                          : ""
+                          ? "fixed bottom-20 right-6 z-50 w-96 shadow-lg rounded-lg overflow-hidden"
+                          : "relative"
                       }`}
                     >
                       {youtubeVideoId ? (
                         <div
+                          ref={youtubeHostRef}
                           className="aspect-video bg-black relative"
-                          id="youtube-player-container"
-                        >
-                          <div
-                            id="youtube-player"
-                            className="w-full h-full"
-                          ></div>
-                        </div>
+                        />
                       ) : (
                         <div className="aspect-video bg-black relative">
                           <video
                             ref={videoRef}
                             src={videoSrc}
                             className="w-full h-full"
-                            onTimeUpdate={handleTimeUpdate}
-                            onLoadedMetadata={handleLoadedMetadata}
+                            playsInline
+                            {...videoEvents}
                           />
                         </div>
                       )}
@@ -1074,6 +481,8 @@ Unlike traditional programming, where explicit instructions are provided, machin
                                 variant="ghost"
                                 size="icon"
                                 onClick={togglePlay}
+                                aria-label={isPlaying ? "Pause" : "Play"}
+                                title={isPlaying ? "Pause" : "Play"}
                                 className="text-white hover:bg-white/20"
                               >
                                 {isPlaying ? (
@@ -1088,6 +497,8 @@ Unlike traditional programming, where explicit instructions are provided, machin
                                   variant="ghost"
                                   size="icon"
                                   onClick={toggleMute}
+                                aria-label={isMuted ? "Unmute" : "Mute"}
+                                title={isMuted ? "Unmute" : "Mute"}
                                   className="text-white hover:bg-white/20"
                                 >
                                   {isMuted ? (
@@ -1137,6 +548,8 @@ Unlike traditional programming, where explicit instructions are provided, machin
                                 variant="ghost"
                                 size="icon"
                                 onClick={toggleMiniplayer}
+                                aria-label={isMiniplayer ? "Leave miniplayer" : "Miniplayer"}
+                                title={isMiniplayer ? "Leave miniplayer" : "Miniplayer"}
                                 className="text-white hover:bg-white/20"
                               >
                                 {isMiniplayer ? (
@@ -1150,15 +563,24 @@ Unlike traditional programming, where explicit instructions are provided, machin
                                 variant="ghost"
                                 size="icon"
                                 onClick={takeScreenshot}
+                                disabled={capturing}
+                                aria-label="Explain this moment"
+                                title="Explain this moment"
                                 className="text-white hover:bg-white/20"
                               >
-                                <Camera className="h-5 w-5" />
+                                {capturing ? (
+                                  <Loader2 className="h-5 w-5 animate-spin" />
+                                ) : (
+                                  <Camera className="h-5 w-5" />
+                                )}
                               </Button>
 
                               <Button
                                 variant="ghost"
                                 size="icon"
                                 onClick={handleFullscreen}
+                                aria-label="Fullscreen"
+                                title="Fullscreen"
                                 className="text-white hover:bg-white/20"
                               >
                                 <Maximize className="h-5 w-5" />
@@ -1188,23 +610,21 @@ Unlike traditional programming, where explicit instructions are provided, machin
                     {screenshots.map((screenshot, index) => (
                       <div key={index} className="relative group">
                         <img
-                          src={screenshot.dataUrl || "/placeholder.svg"}
+                          src={screenshot.dataUrl}
                           alt={`Screenshot at ${formatTime(screenshot.time)}`}
                           className="w-full h-auto rounded-md object-cover aspect-video"
                         />
                         <div className="absolute bottom-0 left-0 right-0 bg-black/70 text-white text-xs p-1 text-center">
                           {formatTime(screenshot.time)}
                         </div>
-                        <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                        <div className="absolute inset-0 bg-black/70 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-center justify-center">
                           <Button
                             variant="ghost"
                             size="sm"
                             className="text-white"
-                            onClick={() => {
-                              setSelectedTimestamp(screenshot.time);
-                              handleSelectedTimestampClick(screenshot.time);
-                              jumpToTimestamp(screenshot.time);
-                            }}
+                            onClick={() =>
+                              setMoment({ time: screenshot.time, screenshot })
+                            }
                           >
                             <Info className="h-4 w-4 mr-1" />
                             View Details
@@ -1217,29 +637,50 @@ Unlike traditional programming, where explicit instructions are provided, machin
               )}
 
               {/* Selected Timestamp Explanation */}
-              {selectedTimestamp !== null && (
+              {moment && (
                 <div>
                   <div className="mt-6 bg-white dark:bg-slate-900 rounded-xl shadow-md p-4">
                     <div className="flex justify-between items-center mb-4">
                       <h3 className="font-medium flex items-center gap-2">
                         <Info className="h-4 w-4 text-blue-500" />
-                        Timestamp Analysis: {formatTime(selectedTimestamp)}
+                        Timestamp Analysis: {formatTime(moment.time)}
+                        {moment.screenshot?.demo && <DemoBadge />}
                       </h3>
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => setSelectedTimestamp(null)}
+                        onClick={() => setMoment(null)}
+                        aria-label="Close"
                       >
                         <X className="h-4 w-4" />
                       </Button>
                     </div>
                     <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
-                      <p>
-                        {videoExplanations[Math.floor(selectedTimestamp)] ||
-                          `At${formatTime(selectedTimestamp)},${
-                            selectedTimestampData?.description?.scene
-                          }`}
-                      </p>
+                      {!moment.screenshot && (
+                        <>
+                          <p>{spokenAt(moment.time)}</p>
+                          <Button
+                            size="sm"
+                            className="mt-3 bg-purple-600 hover:bg-purple-700"
+                            onClick={takeScreenshot}
+                            disabled={capturing}
+                          >
+                            Explain what is on screen
+                          </Button>
+                        </>
+                      )}
+                      {moment.screenshot?.description && (
+                        <Markdown>{moment.screenshot.description}</Markdown>
+                      )}
+                      {moment.screenshot?.error && (
+                        <p
+                          role="alert"
+                          className="text-red-600 dark:text-red-400"
+                        >
+                          The frame was captured, but it could not be explained.{" "}
+                          {moment.screenshot.error}
+                        </p>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -1293,6 +734,7 @@ Unlike traditional programming, where explicit instructions are provided, machin
                       <button
                         className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity"
                         onClick={() => deleteNote(index)}
+                        aria-label="Delete note"
                       >
                         <X className="h-4 w-4 text-gray-500 hover:text-red-500" />
                       </button>
@@ -1325,7 +767,6 @@ Unlike traditional programming, where explicit instructions are provided, machin
               >
                 <div className="bg-white  dark:bg-slate-900 rounded-xl shadow-md overflow-hidden">
                   <Tabs
-                    defaultValue="transcript"
                     value={activeTab}
                     onValueChange={setActiveTab}
                   >
@@ -1365,11 +806,16 @@ Unlike traditional programming, where explicit instructions are provided, machin
                     <div className="h-[500px]">
                       <TabsContent value="transcript" className="m-0 h-full">
                         <div className="flex justify-between items-center p-4 border-b dark:border-gray-700">
-                          <h2 className="font-semibold">Lecture Transcript</h2>
+                          <h2 className="font-semibold flex items-center gap-2">
+                            Lecture Transcript
+                            {lecture?.demo && (
+                              <DemoBadge>Demo notes</DemoBadge>
+                            )}
+                          </h2>
                           <Button
                             variant="outline"
                             size="sm"
-                            onClick={downloadTranscript}
+                            onClick={downloadPdf}
                             className="flex items-center gap-1 border-purple-200 hover:bg-purple-50 dark:border-purple-800 dark:hover:bg-purple-900/30"
                           >
                             <Download className="w-4 h-4 text-purple-600 dark:text-purple-400" />
@@ -1377,103 +823,23 @@ Unlike traditional programming, where explicit instructions are provided, machin
                           </Button>
                         </div>
                         <ScrollArea className="h-[440px] p-4">
-                          <div className="prose dark:prose-invert max-w-none">
-                            {transcript.split("\n").map((line, index) => {
-                              if (line.startsWith("# ")) {
-                                return (
-                                  <h1
-                                    key={index}
-                                    className="text-2xl font-bold text-purple-800 dark:text-purple-300"
-                                  >
-                                    {line.replace("# ", "")}
-                                  </h1>
-                                );
-                              } else if (line.startsWith("## ")) {
-                                return (
-                                  <h2
-                                    key={index}
-                                    className="text-xl font-semibold text-purple-700 dark:text-purple-400"
-                                  >
-                                    {line.replace("## ", "")}
-                                  </h2>
-                                );
-                              } else if (line.startsWith("### ")) {
-                                return (
-                                  <h3
-                                    key={index}
-                                    className="text-lg font-medium text-purple-600 dark:text-purple-500"
-                                  >
-                                    {line.replace("### ", "")}
-                                  </h3>
-                                );
-                              } else if (line.startsWith("- ")) {
-                                return (
-                                  <ul
-                                    key={index}
-                                    className="list-disc list-inside"
-                                  >
-                                    <li
-                                      dangerouslySetInnerHTML={{
-                                        __html: line
-                                          .replace("- ", "")
-                                          .replace(
-                                            /\*\*(.*?)\*\*/g,
-                                            "<strong>$1</strong>"
-                                          ),
-                                      }}
-                                    />
-                                  </ul>
-                                );
-                              } else if (line.match(/^\d+\. /)) {
-                                return (
-                                  <ol
-                                    key={index}
-                                    className="list-decimal list-inside"
-                                  >
-                                    <li
-                                      dangerouslySetInnerHTML={{
-                                        __html: line
-                                          .replace(/^\d+\. /, "")
-                                          .replace(
-                                            /\*\*(.*?)\*\*/g,
-                                            "<strong>$1</strong>"
-                                          ),
-                                      }}
-                                    />
-                                  </ol>
-                                );
-                              } else if (
-                                line.startsWith("**") &&
-                                line.endsWith("**")
-                              ) {
-                                return (
-                                  <p key={index} className="font-bold">
-                                    {line.replace(/\*\*/g, "")}
-                                  </p>
-                                );
-                              } else if (line.trim() === "") {
-                                return <br key={index} />;
-                              } else {
-                                return (
-                                  <p
-                                    key={index}
-                                    dangerouslySetInnerHTML={{
-                                      __html: line.replace(
-                                        /\*\*(.*?)\*\*/g,
-                                        "<strong>$1</strong>"
-                                      ),
-                                    }}
-                                  />
-                                );
-                              }
-                            })}
-                          </div>
+                          {videoSrc && !lecture ? (
+                            <p className="text-gray-500 dark:text-gray-400">
+                              Uploaded videos have no captions, so notes, Q&A,
+                              quiz and viva are not available for them. The
+                              player, screenshots and quick notes still work.
+                            </p>
+                          ) : (
+                            <Markdown>
+                              {lecture?.notes || PLACEHOLDER_NOTES}
+                            </Markdown>
+                          )}
                         </ScrollArea>
                       </TabsContent>
 
                       <TabsContent
                         value="qa"
-                        className="m-0 h-full flex flex-col"
+                        className="m-0 h-full flex flex-col data-[state=inactive]:hidden"
                       >
                         {/* Header */}
                         <div className="p-4 border-b dark:border-gray-700">
@@ -1483,7 +849,7 @@ Unlike traditional programming, where explicit instructions are provided, machin
                         </div>
 
                         {/* Messages Area */}
-                        <ScrollArea className="flex-1 h-[440px] p-4">
+                        <ScrollArea className="flex-1 min-h-0 p-4">
                           <div className="space-y-4">
                             {chatMessages.map((msg, index) => (
                               <div
@@ -1498,10 +864,36 @@ Unlike traditional programming, where explicit instructions are provided, machin
                                   className={`max-w-[80%] p-3 rounded-lg text-sm ${
                                     msg.sender === "user"
                                       ? "bg-purple-600 text-white"
+                                      : msg.failed
+                                      ? "bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-300"
                                       : "bg-gray-100 dark:bg-slate-800 text-gray-900 dark:text-gray-100"
                                   }`}
+                                  role={msg.failed ? "alert" : undefined}
                                 >
-                                  {msg.message}
+                                  {msg.sender === "ai" && !msg.failed ? (
+                                    <Markdown>{msg.message}</Markdown>
+                                  ) : (
+                                    msg.message
+                                  )}
+                                  {msg.sender === "ai" && !msg.failed && (
+                                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                                      {msg.sources?.map((source) => (
+                                        <Button
+                                          key={source.start}
+                                          variant="outline"
+                                          size="sm"
+                                          onClick={() =>
+                                            jumpToTimestamp(source.start)
+                                          }
+                                          aria-label={`Go to ${formatTime(source.start)}`}
+                                        >
+                                          <Clock className="h-3 w-3" />
+                                          {formatTime(source.start)}
+                                        </Button>
+                                      ))}
+                                      {msg.demo && <DemoBadge />}
+                                    </div>
+                                  )}
                                 </div>
                               </div>
                             ))}
@@ -1523,6 +915,7 @@ Unlike traditional programming, where explicit instructions are provided, machin
                           <div className="flex gap-2">
                             <Input
                               placeholder="Ask a question about the lecture..."
+                              aria-label="Ask a question about the lecture"
                               value={messageInput}
                               onChange={(e) => setMessageInput(e.target.value)}
                               onKeyDown={(e) => {
@@ -1535,6 +928,7 @@ Unlike traditional programming, where explicit instructions are provided, machin
                             />
                             <Button
                               onClick={sendMessage}
+                              aria-label="Send question"
                               disabled={isLoading}
                               className="bg-purple-600 hover:bg-purple-700"
                             >
@@ -1555,7 +949,14 @@ Unlike traditional programming, where explicit instructions are provided, machin
                         {/* Topics List */}
                         <ScrollArea className="h-[440px]">
                           <div className="divide-y w-full dark:divide-gray-700">
-                            {timestamps.map((topic, index) => (
+                            {visibleTranscript.length === 0 && (
+                              <p className="p-4 text-gray-500 dark:text-gray-400">
+                                {transcript.length
+                                  ? `Nothing in the transcript matches "${searchText}".`
+                                  : "Load a lecture to see its transcript here."}
+                              </p>
+                            )}
+                            {visibleTranscript.map((topic, index) => (
                               <HoverBorderGradient
                                 key={index}
                                 className="p-4 bg-white dark:bg-slate-900 cursor-pointer transition-colors duration-200 hover:bg-gray-100 dark:hover:bg-slate-800"
@@ -1563,10 +964,10 @@ Unlike traditional programming, where explicit instructions are provided, machin
                                 containerClassName="rounded-none"
                                 as="div"
                               >
-                                <div className="flex items-center justify-between">
+                                <div className="flex items-center justify-between gap-4">
                                   <div className="flex items-center w-full gap-3">
-                                    <Clock className="h-5 w-5 text-purple-500" />
-                                    <span className="text-black dark:text-gray-100 truncate text-ellipsis w-96">
+                                    <Clock className="h-5 w-5 shrink-0 text-purple-500" />
+                                    <span className="text-sm text-black dark:text-gray-100">
                                       {topic.text}
                                     </span>
                                   </div>
@@ -1658,9 +1059,9 @@ Unlike traditional programming, where explicit instructions are provided, machin
                   Learning Analytics
                 </h2>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  <div className="flex w-fullflex-col items-center p-4 bg-purple-50 dark:bg-purple-900/20 rounded-lg">
+                  <div className="flex flex-col items-center p-4 bg-purple-50 dark:bg-purple-900/20 rounded-lg">
                     <div className="text-3xl font-bold text-purple-600 dark:text-purple-400">
-                      87%
+                      {analytics.completionRate}%
                     </div>
                     <div className="text-sm text-gray-600 dark:text-gray-400 text-center mt-2">
                       Average Completion Rate
@@ -1668,7 +1069,7 @@ Unlike traditional programming, where explicit instructions are provided, machin
                   </div>
                   <div className="flex flex-col items-center p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
                     <div className="text-3xl font-bold text-blue-600 dark:text-blue-400">
-                      12.5
+                      {analytics.hoursThisMonth}
                     </div>
                     <div className="text-sm text-gray-600 dark:text-gray-400 text-center mt-2">
                       Hours Watched This Month
@@ -1676,7 +1077,7 @@ Unlike traditional programming, where explicit instructions are provided, machin
                   </div>
                   <div className="flex flex-col items-center p-4 bg-green-50 dark:bg-green-900/20 rounded-lg">
                     <div className="text-3xl font-bold text-green-600 dark:text-green-400">
-                      24
+                      {analytics.coursesInProgress}
                     </div>
                     <div className="text-sm text-gray-600 dark:text-gray-400 text-center mt-2">
                       Courses In Progress
@@ -1690,7 +1091,7 @@ Unlike traditional programming, where explicit instructions are provided, machin
 
         {/* Fixed Quiz Button */}
         <div className="fixed bottom-6 right-6 z-20">
-          <QuizModal />
+          <QuizModal keywords={keywords} />
         </div>
       </div>
       <Toaster />
