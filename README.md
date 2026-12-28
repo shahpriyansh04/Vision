@@ -6,7 +6,13 @@ Turn a YouTube lecture into something you can study from: notes, quizzes, a prac
 
 ![Vision study screen](docs/screenshots/player.webp)
 
-[What we built](#what-we-built) · [Tech stack and why](#tech-stack-and-why) · [Decisions](#decisions-worth-explaining) · [Limits](#limits) · [Run it](#run-it-locally) · [Team](#team)
+[Demo](#demo) · [What we built](#what-we-built) · [Tech stack and why](#tech-stack-and-why) · [Decisions](#decisions-worth-explaining) · [Limits](#limits) · [Run it](#run-it-locally) · [Team](#team)
+
+## Demo
+
+[![Vision demo, looping preview](docs/demo/preview.webp)](docs/demo/vision-demo.mp4)
+
+[Watch the full demo](docs/demo/vision-demo.mp4) (3 min 48 s, 1440p, no sound). Recorded without API keys, on the built-in sample lecture: the AI answers are simulated and labelled.
 
 ## The problem
 
