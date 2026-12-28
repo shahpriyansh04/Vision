@@ -1,96 +1,93 @@
-from pinecone import Pinecone
-import json
-import uuid
-from dotenv import load_dotenv
 import os
+
 from langchain_core.prompts import ChatPromptTemplate
-from langchain_groq import ChatGroq
 
-# Load environment variables
-load_dotenv()
-PINECONE_API_KEY = os.getenv("PINECONE_API_KEY")
-GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+from providers import get_llm, get_pinecone
 
-# Initialize Pinecone
-pc = Pinecone(api_key=PINECONE_API_KEY)
-index = pc.Index("synergy")
+INDEX_NAME = os.getenv("PINECONE_INDEX", "synergy")
 
-def store_embeddings(json_file = "transcripts_with_timestamps.json", namespace="ns1"):
-    """Clear existing data, load JSON, generate embeddings, and upsert to Pinecone."""
-    # Delete all vectors in the namespace before inserting new ones
-    # index.delete(delete_all=True, namespace=namespace)
-    # print(f"Cleared all data in namespace '{namespace}'")
-    
-    # Load JSON file
-    with open(json_file, "r") as f:
-        data = json.load(f)
-    
-    # Generate embeddings
-    embeddings = pc.inference.embed(
-        model="llama-text-embed-v2",
-        inputs=[d['text'] for d in data],
-        parameters={"input_type": "passage"}
-    )
-    
-    # Prepare vectors for upsert
+# Passages and questions must use the same model, or their vectors cannot be compared.
+EMBEDDING_MODEL = "llama-text-embed-v2"
+EMBEDDING_DIMENSION = 1024
+EMBED_BATCH = 90
+
+
+def video_namespace(video_id):
+    """Every video has its own namespace, so answers never mix lectures."""
+    return f"video-{video_id}"
+
+
+def _index(pc, create=False):
+    if create and not pc.has_index(INDEX_NAME):
+        pc.create_index(
+            name=INDEX_NAME,
+            dimension=EMBEDDING_DIMENSION,
+            metric="cosine",
+            spec={"serverless": {"cloud": "aws", "region": "us-east-1"}},
+        )
+    return pc.Index(INDEX_NAME)
+
+
+def _embed(pc, texts, input_type):
+    vectors = []
+    for start in range(0, len(texts), EMBED_BATCH):
+        batch = pc.inference.embed(
+            model=EMBEDDING_MODEL,
+            inputs=texts[start : start + EMBED_BATCH],
+            parameters={"input_type": input_type, "dimension": EMBEDDING_DIMENSION},
+        )
+        vectors.extend(e["values"] for e in batch)
+    return vectors
+
+
+def store_embeddings(passages, video_id, api_key):
+    """Embed the transcript pieces and store them in this video's namespace."""
+    pc = get_pinecone(api_key)
+    index = _index(pc, create=True)
+    embeddings = _embed(pc, [p["text"] for p in passages], "passage")
+
+    # Fixed ids, so loading the same video again replaces its vectors instead of adding copies.
     vectors = [
         {
-            "id": str(uuid.uuid4()),
-            "values": e['values'],
-            "metadata": {"text": d['text'], "start": d['start'], "end": d['end']}
+            "id": f"piece-{number}",
+            "values": values,
+            "metadata": {"text": p["text"], "start": p["start"], "end": p["end"]},
         }
-        for d, e in zip(data, embeddings)
+        for number, (p, values) in enumerate(zip(passages, embeddings))
     ]
-    
-    # Upsert embeddings into Pinecone
-    index.upsert(vectors=vectors, namespace=namespace)
-    print(f"Upserted {len(vectors)} documents into Pinecone namespace '{namespace}'")
+    index.upsert(vectors=vectors, namespace=video_namespace(video_id), batch_size=100, show_progress=False)
 
-def query_pinecone(query, namespace="ns1", top_k=2):
-    """Query Pinecone and generate an answer using relevant documents."""
-    # Generate query embedding
-    query_embedding = pc.inference.embed(
-        model="multilingual-e5-large",
-        inputs=[query],
-        parameters={"input_type": "query"}
-    )
-    
-    # Search for similar documents
-    results = index.query(
-        namespace=namespace,
-        vector=query_embedding[0]['values'],
+
+def query_pinecone(query, video_id, api_key, top_k=2):
+    """The transcript pieces closest in meaning to the question."""
+    pc = get_pinecone(api_key)
+    if not pc.has_index(INDEX_NAME):
+        return []
+    results = _index(pc).query(
+        namespace=video_namespace(video_id),
+        vector=_embed(pc, [query], "query")[0],
         top_k=top_k,
         include_values=False,
-        include_metadata=True
+        include_metadata=True,
     )
-    
-    # Extract relevant text
-    relevant_text = "---".join([i.metadata['text'] for i in results.matches])
-    
-    return answer_using_relevant_text(query, relevant_text)
+    return [
+        {"text": m.metadata["text"], "start": m.metadata["start"], "end": m.metadata["end"]} for m in results.matches
+    ]
 
-def answer_using_relevant_text(query, relevant_text):
+
+def answer_using_relevant_text(query, relevant_text, api_key):
     """Generate an answer using retrieved relevant text."""
     prompt = """
     Your role is to answer the question based on the information provided.
     Be concise and to the point. Keep your answer short and simple using the information given yet comprehensive.
     Answer the question using the information provided.
     """
-    
-    llm = ChatGroq(temperature=0, groq_api_key=GROQ_API_KEY, model_name="llama-3.1-8b-instant")
-    
+
     # Build the full prompt with the transcript text
     actual_prompt = ChatPromptTemplate.from_messages([
-        ("system", prompt + relevant_text),
-        ("human", "{input}")
+        ("system", prompt + "{relevant_text}"),
+        ("human", "Answer the question: {query} using the provided information")
     ])
-    
-    chain = actual_prompt | llm
-    inputt = f"Answer the question: {query} using the provided information"
-    response = chain.invoke({"input": inputt})
-    
-    return response.content
 
-# store_embeddings()
-# response = query_pinecone("what crystals are we talking about?")
-# print(response)
+    chain = actual_prompt | get_llm(api_key, temperature=0)
+    return chain.invoke({"relevant_text": relevant_text, "query": query}).content

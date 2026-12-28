@@ -1,0 +1,576 @@
+{
+ "id": "sample-hash-tables",
+ "title": "Hash Tables: Finding Data in Constant Time",
+ "captions": [
+  {
+   "start": 0.9,
+   "end": 7.38,
+   "text": "Welcome. In the next few minutes we will look at hash tables, one of the most useful data structures in computer science."
+  },
+  {
+   "start": 7.83,
+   "end": 14.83,
+   "text": "A hash table stores pairs of keys and values, and it can find a value almost instantly, no matter how much data it holds."
+  },
+  {
+   "start": 16.18,
+   "end": 21.83,
+   "text": "Start with the problem. Suppose we keep animal records in a plain list and want the record for owl."
+  },
+  {
+   "start": 22.28,
+   "end": 27.84,
+   "text": "We have to check the entries one by one, so a list of a million records may need a million comparisons."
+  },
+  {
+   "start": 28.29,
+   "end": 32.31,
+   "text": "That is linear search, and its cost grows in step with the size of the list."
+  },
+  {
+   "start": 33.66,
+   "end": 38.79,
+   "text": "An array is different. If we know the index, we can jump straight to that slot in one step."
+  },
+  {
+   "start": 39.24,
+   "end": 44.15,
+   "text": "So the idea behind a hash table is simple: turn the key itself into an array index."
+  },
+  {
+   "start": 44.6,
+   "end": 49.69,
+   "text": "The function that does this is called a hash function, and the slots of the array are called buckets."
+  },
+  {
+   "start": 51.04,
+   "end": 59.46,
+   "text": "Here is a small hash function. Give each letter its position in the alphabet, add the positions, and take the remainder after dividing by the number of buckets."
+  },
+  {
+   "start": 59.91,
+   "end": 66.92,
+   "text": "For cat, three plus one plus twenty is twenty four. Twenty four modulo eight is zero, so cat goes into bucket zero."
+  },
+  {
+   "start": 67.37,
+   "end": 73.1,
+   "text": "For dog, the sum is twenty six, and twenty six modulo eight is two, so dog goes into bucket two."
+  },
+  {
+   "start": 73.55,
+   "end": 79.38,
+   "text": "A good hash function is deterministic, fast to compute, and spreads keys evenly across the buckets."
+  },
+  {
+   "start": 80.73,
+   "end": 86.52,
+   "text": "To look up dog later, we do not search at all. We hash the key again, get two, and read bucket two."
+  },
+  {
+   "start": 86.97,
+   "end": 93.55,
+   "text": "The number of steps does not depend on how many records are stored. That is why lookups take constant time on average."
+  },
+  {
+   "start": 94.9,
+   "end": 100.11,
+   "text": "Now insert owl. The letters add up to fifty, and fifty modulo eight is also two."
+  },
+  {
+   "start": 100.56,
+   "end": 106.17,
+   "text": "But bucket two already holds dog. When two different keys land in the same bucket, we call it a collision."
+  },
+  {
+   "start": 106.62,
+   "end": 114.44,
+   "text": "Collisions cannot be avoided completely, because there are far more possible keys than buckets. So every hash table needs a plan for them."
+  },
+  {
+   "start": 115.79,
+   "end": 122.65,
+   "text": "The first plan is separate chaining. Each bucket holds a small linked list, and owl is added to the list after dog."
+  },
+  {
+   "start": 123.1,
+   "end": 128.53,
+   "text": "To find owl, we hash to bucket two, then walk the short chain and compare keys until we find a match."
+  },
+  {
+   "start": 129.88,
+   "end": 135.85,
+   "text": "The second plan is open addressing. Every entry lives in the array itself, with no extra lists."
+  },
+  {
+   "start": 136.3,
+   "end": 142.51,
+   "text": "With linear probing, if bucket two is taken, we try bucket three, then bucket four, until we find a free slot."
+  },
+  {
+   "start": 142.96,
+   "end": 149.39,
+   "text": "It is friendly to the processor cache, but long runs of full buckets can form. That effect is called clustering."
+  },
+  {
+   "start": 150.74,
+   "end": 156.56,
+   "text": "How full is the table? The load factor is the number of entries divided by the number of buckets."
+  },
+  {
+   "start": 157.01,
+   "end": 161.54,
+   "text": "Six entries in eight buckets give a load factor of zero point seven five."
+  },
+  {
+   "start": 161.99,
+   "end": 170.99,
+   "text": "As the load factor rises, collisions become more common and operations slow down. Many libraries resize when it passes about zero point seven five."
+  },
+  {
+   "start": 172.34,
+   "end": 179.49,
+   "text": "Resizing means creating a larger array, usually twice the size, and inserting every key again. This is called rehashing."
+  },
+  {
+   "start": 179.94,
+   "end": 185.94,
+   "text": "With sixteen buckets, dog moves to bucket ten and owl stays in bucket two, so their collision disappears."
+  },
+  {
+   "start": 186.39,
+   "end": 193.78,
+   "text": "One resize is expensive, but it happens rarely. Spread over many insertions, the average cost of an insert is still constant."
+  },
+  {
+   "start": 195.13,
+   "end": 201.2,
+   "text": "So what does a hash table cost? On average, insert, search and delete all take constant time."
+  },
+  {
+   "start": 201.65,
+   "end": 206.23,
+   "text": "In the worst case, when every key lands in the same bucket, they take linear time."
+  },
+  {
+   "start": 206.68,
+   "end": 213.32,
+   "text": "Hash tables also do not keep keys in sorted order. If you need ordering, a balanced search tree is a better choice."
+  },
+  {
+   "start": 214.67,
+   "end": 220.97,
+   "text": "To recap. A hash function turns a key into a bucket index. Chaining or probing handles collisions."
+  },
+  {
+   "start": 221.42,
+   "end": 230.97,
+   "text": "The load factor tells us when to resize. Dictionaries in Python, maps in JavaScript and many database indexes are built on this idea. Thanks for watching."
+  }
+ ],
+ "demo": {
+  "notes": "# Hash Tables\n\n**Subject:** Computer Science, Data Structures\n\n## 1. The problem\n\n- Searching a plain list means checking entries one by one (**linear search**).\n- A list of n records may need n comparisons, so the cost is **O(n)**.\n- An array is faster when the index is known: one step to reach any slot.\n\n## 2. Hash functions\n\n- A **hash function** turns a key into an array index.\n- The slots of the array are called **buckets**.\n- Example from the lecture: add the letter positions, then take the remainder after dividing by 8.\n\n| Key | Sum of letters | mod 8 | Bucket |\n|---|---|---|---|\n| cat | 3 + 1 + 20 = 24 | 0 | 0 |\n| dog | 4 + 15 + 7 = 26 | 2 | 2 |\n| owl | 15 + 23 + 12 = 50 | 2 | 2 (collision) |\n\nA good hash function is:\n\n- **Deterministic**: the same key always gives the same bucket\n- **Fast** to compute\n- **Even**: it spreads keys across all the buckets\n\n## 3. Collisions\n\nA **collision** happens when two different keys land in the same bucket. Collisions cannot be avoided, because there are far more possible keys than buckets.\n\n### Separate chaining\n\n1. Each bucket holds a small linked list.\n2. A new key is added to the list in its bucket.\n3. A search hashes to the bucket, then compares keys along the chain.\n\n### Open addressing (linear probing)\n\n1. Every entry lives in the array itself.\n2. If a bucket is taken, try the next one until a free slot is found.\n3. It is cache friendly, but long runs of full buckets can form (**clustering**).\n\n## 4. Load factor and resizing\n\n- **Load factor** = number of entries / number of buckets\n- Example: 6 / 8 = **0.75**\n- A higher load factor means more collisions and slower operations.\n- Many libraries resize at about 0.75: they create an array twice the size and insert every key again (**rehashing**).\n- One resize is expensive but rare, so the average insert is still constant time.\n\n## 5. Cost\n\n| Operation | Average | Worst case |\n|---|---|---|\n| Insert | O(1) | O(n) |\n| Search | O(1) | O(n) |\n| Delete | O(1) | O(n) |\n\nThe worst case happens when every key lands in one bucket.\n\n## 6. Real-world uses\n\n- Dictionaries in Python and maps in JavaScript\n- Many database indexes\n- Not suitable when keys must stay in sorted order: use a balanced search tree\n\n## Summary\n\n- **Hash function**: key to bucket index\n- **Collision**: two keys, one bucket. Handle it with chaining or probing\n- **Load factor**: how full the table is. It tells us when to resize",
+  "answers": [
+   {
+    "question": "What happens when two keys land in the same bucket?",
+    "answer": "That is called a collision. The table keeps both entries by using separate chaining, a small linked list in the bucket, or open addressing, which looks for the next free bucket."
+   },
+   {
+    "question": "Why is dog stored in bucket two?",
+    "answer": "The letters of dog add up to 4 + 15 + 7 = 26. The remainder of 26 divided by 8 buckets is 2, so dog goes into bucket two."
+   },
+   {
+    "question": "What is the load factor?",
+    "answer": "The load factor is the number of entries divided by the number of buckets. In the lecture, six entries in eight buckets give 0.75."
+   },
+   {
+    "question": "When should a hash table be resized?",
+    "answer": "When the load factor gets high. Many libraries resize when it passes about 0.75, because collisions become more common as the table fills up."
+   },
+   {
+    "question": "Why is lookup constant time?",
+    "answer": "The key is hashed again and the table goes straight to that bucket. The number of steps does not depend on how many records are stored, so the average is constant time."
+   },
+   {
+    "question": "What is separate chaining?",
+    "answer": "Each bucket holds a small linked list. A new key that lands in a used bucket is added to that list, and a search compares keys along it."
+   },
+   {
+    "question": "How does linear probing work?",
+    "answer": "Every entry stays in the array. If bucket two is taken, the table tries bucket three, then bucket four, until it finds a free slot. Long full runs, called clustering, can slow it down."
+   },
+   {
+    "question": "What is the worst case for a hash table?",
+    "answer": "If every key lands in the same bucket, insert, search and delete take linear time instead of constant time."
+   },
+   {
+    "question": "What is a hash function?",
+    "answer": "It turns a key into an array index, which is the bucket for that key. A good one is deterministic, fast to compute, and spreads keys evenly."
+   }
+  ],
+  "keywords": "Hash function, Collision, Load factor",
+  "quiz": {
+   "hash function": [
+    {
+     "question": "What does a hash function produce from a key?",
+     "all_4_options": {
+      "a": "A sorted copy of the key",
+      "b": "An index into an array of buckets",
+      "c": "A linked list of values",
+      "d": "The load factor of the table"
+     },
+     "correct_answer": "An index into an array of buckets",
+     "correct_answer_option": "b",
+     "hint": "Think about what lets us jump straight to one slot."
+    },
+    {
+     "question": "With the lecture's hash function and 8 buckets, the letters of \"cat\" add up to 24. Which bucket does it go to?",
+     "all_4_options": {
+      "a": "Bucket 0",
+      "b": "Bucket 2",
+      "c": "Bucket 3",
+      "d": "Bucket 8"
+     },
+     "correct_answer": "Bucket 0",
+     "correct_answer_option": "a",
+     "hint": "Take the remainder of 24 divided by 8."
+    },
+    {
+     "question": "Which of these is NOT a property of a good hash function?",
+     "all_4_options": {
+      "a": "It is deterministic",
+      "b": "It is fast to compute",
+      "c": "It keeps keys in alphabetical order",
+      "d": "It spreads keys evenly"
+     },
+     "correct_answer": "It keeps keys in alphabetical order",
+     "correct_answer_option": "c",
+     "hint": "Hash tables give up one thing that search trees keep."
+    },
+    {
+     "question": "Why must a hash function be deterministic?",
+     "all_4_options": {
+      "a": "So that the array can be sorted",
+      "b": "So that no two keys ever share a bucket",
+      "c": "So that the table never needs resizing",
+      "d": "So that a later lookup finds the same bucket"
+     },
+     "correct_answer": "So that a later lookup finds the same bucket",
+     "correct_answer_option": "d",
+     "hint": "We hash the key once to store it and again to find it."
+    },
+    {
+     "question": "On average, how does lookup time in a hash table change as more records are stored?",
+     "all_4_options": {
+      "a": "It grows in step with the number of records",
+      "b": "It stays about constant",
+      "c": "It doubles with every insert",
+      "d": "It grows with the square of the number of records"
+     },
+     "correct_answer": "It stays about constant",
+     "correct_answer_option": "b",
+     "hint": "The lecture compared this with linear search."
+    }
+   ],
+   "collision": [
+    {
+     "question": "What is a collision in a hash table?",
+     "all_4_options": {
+      "a": "Two different keys that map to the same bucket",
+      "b": "A key that is stored twice",
+      "c": "A bucket that is empty",
+      "d": "An array that is too small to create"
+     },
+     "correct_answer": "Two different keys that map to the same bucket",
+     "correct_answer_option": "a",
+     "hint": "It happened when owl was inserted after dog."
+    },
+    {
+     "question": "In separate chaining, what does each bucket hold?",
+     "all_4_options": {
+      "a": "Exactly one key",
+      "b": "A copy of the whole table",
+      "c": "A small linked list of entries",
+      "d": "The hash function"
+     },
+     "correct_answer": "A small linked list of entries",
+     "correct_answer_option": "c",
+     "hint": "Owl was added after dog in the same bucket."
+    },
+    {
+     "question": "With linear probing, what happens if bucket 2 is already taken?",
+     "all_4_options": {
+      "a": "The old key is replaced",
+      "b": "The table is sorted",
+      "c": "The new key is discarded",
+      "d": "Bucket 3 is tried next"
+     },
+     "correct_answer": "Bucket 3 is tried next",
+     "correct_answer_option": "d",
+     "hint": "Probing walks through the array in order."
+    },
+    {
+     "question": "Why can collisions not be avoided completely?",
+     "all_4_options": {
+      "a": "Hash functions are random",
+      "b": "There are far more possible keys than buckets",
+      "c": "Arrays cannot store text",
+      "d": "Linked lists are slow"
+     },
+     "correct_answer": "There are far more possible keys than buckets",
+     "correct_answer_option": "b",
+     "hint": "Compare the number of possible keys with the number of slots."
+    },
+    {
+     "question": "What is clustering in open addressing?",
+     "all_4_options": {
+      "a": "Long runs of full buckets",
+      "b": "Sorting the keys by size",
+      "c": "Several tables sharing one array",
+      "d": "Deleting old entries together"
+     },
+     "correct_answer": "Long runs of full buckets",
+     "correct_answer_option": "a",
+     "hint": "It is the main weakness of linear probing."
+    }
+   ],
+   "load factor": [
+    {
+     "question": "How is the load factor calculated?",
+     "all_4_options": {
+      "a": "Buckets divided by entries",
+      "b": "Entries multiplied by buckets",
+      "c": "Entries divided by buckets",
+      "d": "Collisions divided by entries"
+     },
+     "correct_answer": "Entries divided by buckets",
+     "correct_answer_option": "c",
+     "hint": "It measures how full the table is."
+    },
+    {
+     "question": "A table has 8 buckets and 6 entries. What is its load factor?",
+     "all_4_options": {
+      "a": "0.48",
+      "b": "0.75",
+      "c": "1.33",
+      "d": "2"
+     },
+     "correct_answer": "0.75",
+     "correct_answer_option": "b",
+     "hint": "Divide the entries by the buckets."
+    },
+    {
+     "question": "What happens as the load factor rises?",
+     "all_4_options": {
+      "a": "Collisions become more common",
+      "b": "The hash function changes",
+      "c": "Keys become sorted",
+      "d": "Lookups always take one step"
+     },
+     "correct_answer": "Collisions become more common",
+     "correct_answer_option": "a",
+     "hint": "A fuller table has fewer free buckets."
+    },
+    {
+     "question": "What is rehashing?",
+     "all_4_options": {
+      "a": "Hashing the same key twice for safety",
+      "b": "Removing all collisions by deleting keys",
+      "c": "Sorting each bucket",
+      "d": "Inserting every key again into a larger array"
+     },
+     "correct_answer": "Inserting every key again into a larger array",
+     "correct_answer_option": "d",
+     "hint": "It follows after the array doubles in size."
+    },
+    {
+     "question": "Why is the average cost of an insert still constant, even though resizing is expensive?",
+     "all_4_options": {
+      "a": "Resizing copies only one key",
+      "b": "Resizing happens in the background",
+      "c": "Resizing is rare, so its cost is spread over many inserts",
+      "d": "Resizing makes the hash function faster"
+     },
+     "correct_answer": "Resizing is rare, so its cost is spread over many inserts",
+     "correct_answer_option": "c",
+     "hint": "Think about how often it happens."
+    }
+   ]
+  },
+  "viva": {
+   "hash function": [
+    {
+     "question": "What is a hash function, and what is it used for in a hash table?",
+     "answer": "Answer: A hash function takes a key and turns it into a number that we use as an array index. That index is the bucket where the entry is stored. Because we can compute it again later, we can jump straight to the right bucket instead of searching.",
+     "short": "It turns a key into the array index of the bucket where the entry is stored.",
+     "ideas": [
+      [
+       "key",
+       "keys",
+       "input"
+      ],
+      [
+       "index",
+       "number",
+       "position",
+       "bucket",
+       "slot"
+      ],
+      [
+       "array",
+       "table",
+       "store",
+       "find",
+       "jump",
+       "lookup"
+      ]
+     ]
+    },
+    {
+     "question": "What makes a hash function good?",
+     "answer": "Answer: A good hash function is deterministic, so the same key always gives the same bucket. It is also fast to compute. Finally, it spreads keys evenly across the buckets, which keeps collisions low.",
+     "short": "It is deterministic, fast to compute and spreads keys evenly.",
+     "ideas": [
+      [
+       "deterministic",
+       "same",
+       "consistent"
+      ],
+      [
+       "fast",
+       "quick",
+       "efficient"
+      ],
+      [
+       "even",
+       "evenly",
+       "spread",
+       "uniform",
+       "distribute"
+      ]
+     ]
+    }
+   ],
+   "collision": [
+    {
+     "question": "What is a collision, and how can a hash table handle it?",
+     "answer": "Answer: A collision happens when two different keys land in the same bucket. Separate chaining handles it by keeping a small linked list in each bucket. Open addressing handles it by looking for the next free bucket in the array.",
+     "short": "Two keys share a bucket. Handle it with chaining or by probing for a free bucket.",
+     "ideas": [
+      [
+       "two",
+       "different",
+       "same"
+      ],
+      [
+       "bucket",
+       "slot",
+       "index"
+      ],
+      [
+       "chaining",
+       "chain",
+       "list",
+       "linked"
+      ],
+      [
+       "probing",
+       "open",
+       "addressing",
+       "next",
+       "free"
+      ]
+     ]
+    },
+    {
+     "question": "How does linear probing work?",
+     "answer": "Answer: With linear probing every entry lives in the array itself. If the chosen bucket is taken, we try the next bucket, and then the next, until we find a free slot. It is cache friendly, but it can cause clustering.",
+     "short": "If a bucket is taken, try the next one until a free slot is found.",
+     "ideas": [
+      [
+       "taken",
+       "full",
+       "occupied",
+       "collision"
+      ],
+      [
+       "next",
+       "following"
+      ],
+      [
+       "free",
+       "empty",
+       "slot"
+      ],
+      [
+       "clustering",
+       "cluster",
+       "cache"
+      ]
+     ]
+    }
+   ],
+   "load factor": [
+    {
+     "question": "What is the load factor of a hash table, and why does it matter?",
+     "answer": "Answer: The load factor is the number of entries divided by the number of buckets. It shows how full the table is. When it gets high, collisions become more common and operations slow down, so the table is resized.",
+     "short": "It is entries divided by buckets, and tells us when to resize.",
+     "ideas": [
+      [
+       "entries",
+       "items",
+       "elements",
+       "keys"
+      ],
+      [
+       "buckets",
+       "slots",
+       "size",
+       "capacity"
+      ],
+      [
+       "divided",
+       "ratio",
+       "full",
+       "over"
+      ],
+      [
+       "collisions",
+       "slow",
+       "slower",
+       "resize",
+       "resized",
+       "resizing"
+      ]
+     ]
+    },
+    {
+     "question": "What happens when a hash table is resized?",
+     "answer": "Answer: A larger array is created, usually twice the size. Every key is hashed again and inserted into the new array, which is called rehashing. This is expensive but rare, so the average insert is still constant time.",
+     "short": "A larger array is created and every key is inserted again.",
+     "ideas": [
+      [
+       "larger",
+       "bigger",
+       "double",
+       "twice"
+      ],
+      [
+       "rehash",
+       "rehashing",
+       "again",
+       "insert",
+       "inserted"
+      ],
+      [
+       "rare",
+       "average",
+       "constant",
+       "expensive"
+      ]
+     ]
+    }
+   ]
+  }
+ }
+}

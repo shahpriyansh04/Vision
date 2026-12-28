@@ -1,18 +1,10 @@
-import os
-from dotenv import load_dotenv
-from langchain_groq import ChatGroq
 from langchain_core.prompts import PromptTemplate
 
-# Load the GROQ API key from environment variables
-load_dotenv()
-GROQ_API_KEY = os.getenv("GROQ_API_KEY")
-
-# Initialize the ChatGroq instance
-llm = ChatGroq(temperature=0.5, groq_api_key=GROQ_API_KEY, model_name="llama-3.1-8b-instant")
+from providers import ApiError, get_llm
 
 # Define the JSON schema
 json_schema = {
-    "title": "mcq quiz generator",
+    "title": "mcq_quiz_generator",
     "description": "Gives the quiz questions and correct answer and 4 options for each question and a hint for each question",
     "type": "object",
     "properties": {
@@ -44,13 +36,12 @@ json_schema = {
             "default": None
         }
     },
-    "required": ["question", "correct_answer", "all_4_options", "hint"]
+    "required": ["question", "correct_answer", "correct_answer_option", "all_4_options", "hint"]
 }
 
-# Chain the LLM to the structured output
-structured_llm = llm.with_structured_output(json_schema)
-
-def generate_quiz(topic, num_questions):
+def generate_quiz(topic, num_questions, api_key):
+    # Chain the LLM to the structured output
+    structured_llm = get_llm(api_key, temperature=0.5).with_structured_output(json_schema)
     quiz_questions = []  # contains all the quiz questions
     history = ""
 
@@ -71,20 +62,10 @@ def generate_quiz(topic, num_questions):
         response = structured_llm.invoke(prompt)
         
         # Check if the response contains the required keys
-        if all(key in response for key in ["question", "correct_answer", "all_4_options", "hint"]):
+        if response and all(key in response for key in ["question", "correct_answer", "all_4_options", "hint"]):
             quiz_questions.append(response)
             history += f"\nQuestion: {response['question']}\nOptions: {response['all_4_options']}\n"
         else:
-            raise ValueError("Response does not contain all required keys")
+            raise ApiError("The model returned an incomplete quiz question. Please try again.")
 
     return quiz_questions
-
-# Uncomment the following lines to test the generate_quiz function individually
-# if __name__ == "__main__":
-#     topic = "Python"
-#     num_questions = 5
-#     quiz_questions = generate_quiz(topic, num_questions)
-#     for i, quiz in enumerate(quiz_questions, 1):
-#         print(f"Quiz Question {i}:")
-#         print(quiz)
-#         print("\n")
