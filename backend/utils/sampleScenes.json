@@ -5,7 +5,7 @@
   },
   {
     "start": 15.28,
-    "description": "The slide shows a list of eight animal names and a comparison counter. Entries turn red as each one is checked, until owl is found at the end. It illustrates linear search, labelled O(n): in the worst case every entry has to be compared."
+    "description": "The slide shows a list of eight animal names and a comparison counter. Entries fade as each one is checked, until owl is found at the end. It illustrates linear search, labelled O(n): in the worst case every entry has to be compared."
   },
   {
     "start": 32.76,
@@ -21,7 +21,7 @@
   },
   {
     "start": 94.0,
-    "description": "The slide shows a collision. The letters of owl add up to 50, and 50 mod 8 = 2, but bucket 2 already holds dog. Owl waits above the bucket in red, which shows that two different keys want the same slot."
+    "description": "The slide shows a collision. The letters of owl add up to 50, and 50 mod 8 = 2, but bucket 2 already holds dog. Owl waits above the bucket, outlined in pale yellow, which shows that two different keys want the same slot."
   },
   {
     "start": 114.89,
