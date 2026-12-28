@@ -6,7 +6,11 @@ import { SearchPage } from "@/components/search-page";
 
 // The Discover search on its own: /test3?keywords=hash function,collision
 function Search() {
-  return <SearchPage query={useSearchParams().get("keywords") || ""} />;
+  return (
+    <main className="px-4 py-8">
+      <SearchPage query={useSearchParams().get("keywords") || ""} />
+    </main>
+  );
 }
 
 export default function SearchRoute() {

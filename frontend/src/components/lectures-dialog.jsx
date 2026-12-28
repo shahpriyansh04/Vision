@@ -8,13 +8,13 @@ import {
 } from "./ui/dialog";
 
 // A navigation item that lists lectures kept in this browser
-export default function LecturesDialog({ title, emptyText, lectures, onOpen }) {
+export default function LecturesDialog({ title, emptyText, lectures, onOpen, triggerClassName }) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="ghost" className="text-sm">
+        <button type="button" className={triggerClassName}>
           {title}
-        </Button>
+        </button>
       </DialogTrigger>
       <DialogContent>
         <DialogTitle>{title}</DialogTitle>
@@ -25,7 +25,7 @@ export default function LecturesDialog({ title, emptyText, lectures, onOpen }) {
           <Button
             key={lecture.videoId}
             variant="outline"
-            className="w-full justify-start truncate"
+            className="h-auto min-h-[42px] w-full min-w-0 justify-start py-2 text-left whitespace-normal break-words"
             onClick={() => onOpen(lecture.videoId)}
           >
             {lecture.title}

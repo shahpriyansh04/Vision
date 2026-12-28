@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Button } from "./ui/button";
-import { Award } from "lucide-react";
+import { ListChecks } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -11,15 +11,15 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger } from "./ui/select";
 import Link from "next/link";
 
-export default function QuizModal({ keywords }) {
+export default function QuizModal({ keywords, className }) {
   const [open, setOpen] = useState(false);
   const [selectedTopic, setSelectedTopic] = useState("");
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button className="bg-purple-600 hover:bg-purple-700 gap-1">
-          <Award className="h-4 w-4" />
+        <Button className={className}>
+          <ListChecks className="h-4 w-4" />
           Take Quiz
         </Button>
       </DialogTrigger>
@@ -34,10 +34,10 @@ export default function QuizModal({ keywords }) {
           disabled={!keywords?.length}
           onValueChange={(value) => setSelectedTopic(value)}
         >
-          <SelectTrigger className="w-full mt-4">
+          <SelectTrigger className="mt-2 w-full">
             {selectedTopic ? selectedTopic : "Select a topic"}
           </SelectTrigger>
-          <SelectContent className="bg-white">
+          <SelectContent>
             {keywords?.map((topic) => (
               <SelectItem key={topic} value={topic}>
                 {topic}
@@ -49,7 +49,7 @@ export default function QuizModal({ keywords }) {
         <Button
           asChild={!!selectedTopic}
           disabled={!selectedTopic}
-          className="bg-[#8200DA] w-full hover:bg-[#8200DA] hover:opacity-80"
+          className="w-full"
         >
           {selectedTopic ? (
             <Link
