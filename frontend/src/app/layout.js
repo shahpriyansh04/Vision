@@ -1,26 +1,21 @@
 "use client";
-import { Geist, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { Provider } from "react-redux";
 import store from "../redux/store";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+const jost = localFont({ src: "./fonts/jost.woff2", weight: "100 900", variable: "--font-jost" });
+const franklin = localFont({
+  src: "./fonts/libre-franklin.woff2",
+  weight: "100 900",
+  variable: "--font-franklin",
 });
 
 export default function RootLayout({ children }) {
   return (
     <Provider store={store}>
-    <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
+    <html lang="en" className={`${jost.variable} ${franklin.variable}`}>
+      <body className="antialiased">
         {children}
       </body>
     </html>

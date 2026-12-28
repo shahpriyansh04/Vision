@@ -6,11 +6,11 @@ function Toaster() {
   return (
     <Sonner 
       className="toaster group"
-      richColors
       toastOptions={{
         classNames: {
-          toast: "group toast",
-          description: "group-[.toast]:text-muted-foreground",
+          toast: "group toast !rounded-[2px] !border-input !bg-popover !font-sans !text-popover-foreground !shadow-[0_8px_24px_rgb(46_25_48/0.14)]",
+          description: "!text-muted-foreground",
+          error: "[&_[data-icon]]:text-destructive",
         },
       }}
     />

@@ -8,15 +8,27 @@ const tag = (Tag, className) =>
   };
 
 const components = {
-  h1: tag("h1", "mb-3 text-2xl font-bold text-purple-800 dark:text-purple-300"),
-  h2: tag("h2", "mt-5 mb-2 text-xl font-semibold text-purple-700 dark:text-purple-400"),
-  h3: tag("h3", "mt-4 mb-1 text-lg font-medium text-purple-600 dark:text-purple-500"),
-  p: tag("p", "my-2 first:mt-0 last:mb-0"),
-  ul: tag("ul", "my-2 list-disc space-y-1 pl-6"),
-  ol: tag("ol", "my-2 list-decimal space-y-1 pl-6"),
-  table: tag("table", "my-3 w-full text-sm"),
-  th: tag("th", "border px-3 py-1.5 text-left font-semibold dark:border-gray-700"),
-  td: tag("td", "border px-3 py-1.5 dark:border-gray-700"),
+  h1: tag("h1", "mb-2 font-display text-[1.75em] leading-tight font-normal text-balance"),
+  h2: tag("h2", "mt-8 mb-2 font-display text-[1.4em] leading-snug font-normal text-balance first:mt-0"),
+  h3: tag("h3", "mt-6 mb-1 text-[1.05em] font-semibold first:mt-0"),
+  p: tag("p", "my-3 text-pretty first:mt-0 last:mb-0"),
+  ul: tag("ul", "my-3 list-disc space-y-1.5 pl-5 marker:text-muted-foreground"),
+  ol: tag("ol", "my-3 list-decimal space-y-1.5 pl-6 marker:text-muted-foreground"),
+  strong: tag("strong", "font-semibold"),
+  a: tag("a", "underline decoration-input underline-offset-4 hover:decoration-foreground"),
+  code: tag("code", "bg-muted px-1 py-0.5 text-[0.9em]"),
+  pre: tag("pre", "my-3 overflow-x-auto border-y py-3 text-[0.95em]"),
+  blockquote: tag("blockquote", "my-3 pl-5 text-muted-foreground"),
+  hr: tag("hr", "my-6"),
+  table: function MarkdownTable({ node, ...props }) {
+    return (
+      <div className="my-4 overflow-x-auto">
+        <table className="w-full text-[0.95em]" {...props} />
+      </div>
+    );
+  },
+  th: tag("th", "border-b border-foreground py-2 pr-4 text-left align-bottom font-semibold"),
+  td: tag("td", "border-b py-2 pr-4 align-top"),
 };
 
 export default function Markdown({ children }) {

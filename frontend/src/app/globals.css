@@ -5,79 +5,68 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-franklin), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-jost), var(--font-franklin), sans-serif;
 }
 
 :root {
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  color-scheme: light;
+  --background: #f5f4f6;
+  --foreground: #2e1930;
+  --card: #fbfafc;
+  --card-foreground: #2e1930;
+  --popover: #fbfafc;
+  --popover-foreground: #2e1930;
+  --primary: #3e2340;
+  --primary-foreground: #ffffff;
+  --secondary: #ebe7ed;
+  --secondary-foreground: #2e1930;
+  --muted: #ebe7ed;
+  --muted-foreground: #665a69;
+  --accent: #ebe7ed;
+  --accent-foreground: #2e1930;
+  --destructive: #9b3232;
+  --destructive-foreground: #9b3232;
+  --border: #dfdae1;
+  --input: #bdb3c0;
+  --ring: #665a69;
+  /* The marker: only for the current moment */
+  --marker: #f4e3a3;
+  --marker-ink: #2e1930;
+  --marker-stroke: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20200%2030%27%20preserveAspectRatio%3D%27none%27%3E%3Cpath%20d%3D%27M1.5%205%20L60%203.4%20L140%204.4%20L199%202.6%20L197.6%2014%20L198.6%2026%20L130%2027.2%20L50%2026.2%20L.6%2027.6%20L2%2016Z%27%20fill%3D%27%23f4e3a3%27/%3E%3C/svg%3E");
+  --radius: 2px;
+  /* Lecture slides keep their own colours in both themes */
+  --slide: #3e2340;
+  --slide-line: #efe7f0;
+  --slide-dim: #8d748f;
+  --slide-mark: #f4e3a3;
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.145 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.145 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.985 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.396 0.141 25.723);
-  --destructive-foreground: oklch(0.637 0.237 25.331);
-  --border: oklch(0.269 0 0);
-  --input: oklch(0.269 0 0);
-  --ring: oklch(0.439 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(0.269 0 0);
-  --sidebar-ring: oklch(0.439 0 0);
+  color-scheme: dark;
+  --background: #1b151d;
+  --foreground: #ece5ee;
+  --card: #231b26;
+  --card-foreground: #ece5ee;
+  --popover: #231b26;
+  --popover-foreground: #ece5ee;
+  --primary: #d3c2d7;
+  --primary-foreground: #241a27;
+  --secondary: #2d2430;
+  --secondary-foreground: #ece5ee;
+  --muted: #2d2430;
+  --muted-foreground: #b0a4b3;
+  --accent: #2d2430;
+  --accent-foreground: #ece5ee;
+  --destructive: #e59a94;
+  --destructive-foreground: #e59a94;
+  --border: #372d3a;
+  --input: #64586a;
+  --ring: #b0a4b3;
+  /* The marker: only for the current moment */
+  --marker: #665930;
+  --marker-ink: #fbf4dc;
+  --marker-stroke: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20200%2030%27%20preserveAspectRatio%3D%27none%27%3E%3Cpath%20d%3D%27M1.5%205%20L60%203.4%20L140%204.4%20L199%202.6%20L197.6%2014%20L198.6%2026%20L130%2027.2%20L50%2026.2%20L.6%2027.6%20L2%2016Z%27%20fill%3D%27%23665930%27/%3E%3C/svg%3E");
 }
 
 @theme inline {
@@ -100,30 +89,56 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --color-slide: var(--slide);
+  --color-marker: var(--marker);
+  --color-marker-ink: var(--marker-ink);
+  --radius-xs: var(--radius);
+  --radius-sm: var(--radius);
+  --radius-md: var(--radius);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
+  --radius-xl: var(--radius);
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
   }
   body {
     @apply bg-background text-foreground;
+    font-variant-numeric: tabular-nums;
+  }
+  ::selection {
+    background: var(--marker);
+    color: var(--marker-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  [role="tab"] {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  /* A highlighter stroke behind the line that is being spoken */
+  .marker {
+    margin: 0 -0.2em;
+    padding: 0.04em 0.2em;
+    color: var(--marker-ink);
+    background: var(--marker-stroke) 0 0 / 100% 100% no-repeat;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
