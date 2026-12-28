@@ -1,0 +1,33 @@
+# Render Blueprint for the two backend services. The web app in frontend/ goes on Vercel.
+services:
+  - type: web
+    name: vision-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free # Accounts and explanations fit. YouTube screenshots run Chrome, which needs about 2 GB (standard).
+    healthCheckPath: /health
+    envVars:
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ALLOWED_ORIGINS # The Vercel address, such as https://vision.vercel.app
+        sync: false
+
+  - type: web
+    name: vision-ml
+    runtime: python
+    rootDir: ml
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 8 --timeout 180
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.5
+      - key: ALLOWED_ORIGINS
+        sync: false
+
+# Optional server keys are listed in backend/.env.example and ml/.env.example. They are left out here
+# on purpose: these endpoints are open, so anyone who can reach them could spend a server key.
