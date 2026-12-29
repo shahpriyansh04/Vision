@@ -1,27 +1,28 @@
-import axios from "axios";
+import { api } from "@/lib/api";
+import { saveLecture } from "@/lib/lecture";
 
-const API_URL = "http://localhost:8000/api/auth"; // Change this to your backend URL
-
-// Login function
+// Login function. Throws an Error with the server's message when it fails.
 export const login = async (email, password) => {
-  try {
-    const res = await axios.post(`${API_URL}/login`, { email, password });
-    localStorage.setItem("token", res.data.token); // Store token
-    return res.data;
-  } catch (error) {
-    console.error("Login failed:", error.response?.data?.message || error.message);
-    return null;
-  }
+  const data = await api("/api/auth/login", { email, password });
+  localStorage.setItem("token", data.token); // Store token
+  return data;
 };
 
 // Register function
 export const register = async (name, email, password) => {
+  const data = await api("/api/auth/register", { name, email, password });
+  localStorage.setItem("token", data.token); // Store token
+  return data;
+};
+
+// The signed-in user from the stored token, or null
+export const currentUser = () => {
   try {
-    const res = await axios.post(`${API_URL}/register`, { name, email, password });
-    localStorage.setItem("token", res.data.token); // Store token
-    return res.data;
-  } catch (error) {
-    console.error("Registration failed:", error.response?.data?.message || error.message);
+    const payload = localStorage.getItem("token").split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const bytes = Uint8Array.from(atob(payload), (char) => char.charCodeAt(0));
+    const user = JSON.parse(new TextDecoder().decode(bytes));
+    return user.exp * 1000 > Date.now() ? user : null;
+  } catch {
     return null;
   }
 };
@@ -29,4 +30,5 @@ export const register = async (name, email, password) => {
 // Logout function
 export const logout = () => {
   localStorage.removeItem("token"); // Remove token
+  saveLecture(null);
 };

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Button } from "./ui/button";
-import { Award } from "lucide-react";
+import { ListChecks } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -11,29 +11,33 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger } from "./ui/select";
 import Link from "next/link";
 
-export default function QuizModal({ keywords }) {
+export default function QuizModal({ keywords, className }) {
+  const [open, setOpen] = useState(false);
   const [selectedTopic, setSelectedTopic] = useState("");
 
-  const topics = ["Math", "Science", "History", "Geography"];
-
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button className="bg-purple-600 hover:bg-purple-700 gap-1">
-          <Award className="h-4 w-4" />
+        <Button className={className}>
+          <ListChecks className="h-4 w-4" />
           Take Quiz
         </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogTitle>Select a Topic</DialogTitle>
         <DialogDescription>
-          Choose a topic for your quiz from the dropdown below.
+          {keywords?.length
+            ? "Choose a topic for your quiz from the dropdown below."
+            : "Load a lecture first. Its key concepts become the quiz topics."}
         </DialogDescription>
-        <Select onValueChange={(value) => setSelectedTopic(value)}>
-          <SelectTrigger className="w-full mt-4">
+        <Select
+          disabled={!keywords?.length}
+          onValueChange={(value) => setSelectedTopic(value)}
+        >
+          <SelectTrigger className="mt-2 w-full">
             {selectedTopic ? selectedTopic : "Select a topic"}
           </SelectTrigger>
-          <SelectContent className="bg-white">
+          <SelectContent>
             {keywords?.map((topic) => (
               <SelectItem key={topic} value={topic}>
                 {topic}
@@ -42,15 +46,23 @@ export default function QuizModal({ keywords }) {
           </SelectContent>
         </Select>
 
-        <Link
-          href={`/test/quiz/${selectedTopic}`}
+        <Button
+          asChild={!!selectedTopic}
+          disabled={!selectedTopic}
           className="w-full"
-          target="_blank"
         >
-          <Button className="bg-[#8200DA] w-full hover:bg-[#8200DA] hover:opacity-80">
-            Take Quiz
-          </Button>
-        </Link>
+          {selectedTopic ? (
+            <Link
+              href={`/test/quiz/${encodeURIComponent(selectedTopic)}`}
+              target="_blank"
+              onClick={() => setOpen(false)}
+            >
+              Take Quiz
+            </Link>
+          ) : (
+            "Take Quiz"
+          )}
+        </Button>
       </DialogContent>
     </Dialog>
   );

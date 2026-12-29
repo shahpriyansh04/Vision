@@ -1,0 +1,50 @@
+[
+  {
+    "start": 0,
+    "description": "The opening slide shows the title \"Hash Tables: Finding data in constant time\". Below it are three key and value pairs: owl to night, cat to house, and fox to forest. They introduce the basic idea that a hash table stores pairs and finds a value from its key."
+  },
+  {
+    "start": 15.28,
+    "description": "The slide shows a list of eight animal names and a comparison counter. Entries fade as each one is checked, until owl is found at the end. It illustrates linear search, labelled O(n): in the worst case every entry has to be compared."
+  },
+  {
+    "start": 32.76,
+    "description": "A diagram shows a key going into a box labelled \"hash function\" and an index coming out. Below it is an array of eight buckets, numbered 0 to 7. It shows how a key becomes an array index, so the table can go to one slot directly."
+  },
+  {
+    "start": 50.14,
+    "description": "The slide works through the formula hash(key) = (sum of letter positions) mod 8. For cat, 3 + 1 + 20 = 24 and 24 mod 8 = 0. For dog, 4 + 15 + 7 = 26 and 26 mod 8 = 2. The two keys move into buckets 0 and 2 of the array below."
+  },
+  {
+    "start": 79.83,
+    "description": "The slide traces the lookup get(\"dog\"). The key is hashed to 2 and bucket 2 is highlighted, where dog is stored. The label \"Average lookup: O(1)\" sums up the point: the steps do not depend on the number of records."
+  },
+  {
+    "start": 94.0,
+    "description": "The slide shows a collision. The letters of owl add up to 50, and 50 mod 8 = 2, but bucket 2 already holds dog. Owl waits above the bucket, outlined in pale yellow, which shows that two different keys want the same slot."
+  },
+  {
+    "start": 114.89,
+    "description": "The diagram shows separate chaining. Bucket 2 holds dog, and an arrow leads down to owl, so the bucket has become a small linked list. To find owl, the table goes to bucket 2 and compares keys along the chain."
+  },
+  {
+    "start": 128.98,
+    "description": "The diagram shows open addressing with linear probing. Bucket 2 is marked \"taken\", so owl moves to bucket 3, the next free slot. The notes below list the trade-off: it is cache friendly, but long full runs cause clustering."
+  },
+  {
+    "start": 149.84,
+    "description": "The slide shows a table with six of its eight buckets filled, and the formula load factor = entries / buckets. Here 6 / 8 = 0.75, drawn as a bar that is three quarters full. This is about the point where many libraries resize."
+  },
+  {
+    "start": 171.44,
+    "description": "Two arrays are compared. The top one has 8 buckets, with dog and owl next to each other after a collision. The lower one has 16 buckets: 26 mod 16 = 10 for dog and 50 mod 16 = 2 for owl, so the collision disappears after rehashing."
+  },
+  {
+    "start": 194.23,
+    "description": "A table compares the cost of insert, search and delete. All three are O(1) on average and O(n) in the worst case. The note below adds that keys are not kept in sorted order, so a balanced search tree is better when order matters."
+  },
+  {
+    "start": 213.77,
+    "description": "The recap slide lists three ideas: a hash function turns a key into a bucket index, chaining or probing handles collisions, and the load factor tells us when to resize. It ends with real uses: Python dict, JavaScript Map and database indexes."
+  }
+]

@@ -1,277 +1,244 @@
-from flask import Flask, request, jsonify
-from flask_cors import CORS
-from viva_tool_final import generate_viva_questions_and_answer, generate_feedback
-from dotenv import load_dotenv
-from quiz import generate_quiz  # Import the generate_quiz function
-# from video_extraction import get_transcription  # Import the get_transcription function
-from yt_notes import generate_notes_from_yt_in  # Import the generate_notes_from_yt_in function
-from transcripts_from_yt_final import get_transcript_with_timestamps, get_transcript_text  # Import the functions
-from keyword_identification_from_video import generate_keywords  # Import the generate_keywords function
+import logging
 import os
-import warnings
-import tempfile
-import requests
-import json
-from collections import defaultdict
-from datetime import datetime
 
-from qna_using_pinecone import store_embeddings, query_pinecone  # Import the functions
-warnings.filterwarnings("ignore")
+from dotenv import load_dotenv
+from flask import Flask, jsonify, request
+from flask_cors import CORS
 
 load_dotenv()
-viva_chat_history = []  # Global variable to store chat history for viva_tool_final.py
+
+import demo
+from keyword_identification_from_video import generate_keywords
+from providers import ApiError, describe_error, groq_key, pinecone_key, transcribe_file
+from qna_using_pinecone import answer_using_relevant_text, query_pinecone, store_embeddings
+from quiz import generate_quiz
+from retrieval import search
+from transcripts_from_yt_final import (
+    SAMPLE,
+    SAMPLE_ID,
+    extract_video_id,
+    fetch_captions,
+    group_captions,
+    join_captions,
+)
+from viva_tool_final import generate_feedback, generate_viva_questions_and_answer, literal_score, to_messages
+from yt_notes import generate_notes_from_yt_in
+
 app = Flask(__name__)
-CORS(app)
-HUGGINGFACE_API_KEY = os.getenv("HUGGINGFACE_API_KEY")
-API_URL = "https://api-inference.huggingface.co/models/ehcalabres/wav2vec2-lg-xlsr-en-speech-emotion-recognition"
-headers = {"Authorization": f"Bearer {HUGGINGFACE_API_KEY}"}
+app.config["MAX_CONTENT_LENGTH"] = 25 * 1024 * 1024
+log = logging.getLogger("vision-ml")
 
-def query(filename):
-    print("starting query")
-    with open(filename, "rb") as f:
-        data = f.read()
-    response = requests.post(API_URL, headers=headers, data=data)
-    print("end query")
-    return response.json()
+# Comma-separated list of web app addresses. Without it, only a local web app may call this service.
+origins = [o.strip().rstrip("/") for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()]
+CORS(
+    app,
+    origins=origins or [r"http://localhost:\d+", r"http://127\.0\.0\.1:\d+"],
+    allow_headers=["Content-Type", "Authorization", "x-groq-key", "x-pinecone-key"],
+)
 
-@app.route('/')
+
+@app.errorhandler(ApiError)
+@app.errorhandler(Exception)
+def handle_error(error):
+    code = getattr(error, "code", None)
+    if isinstance(code, int) and 400 <= code < 500:  # Flask's own errors, such as 404
+        return jsonify({"error": getattr(error, "description", "Bad request")}), code
+    message, status = describe_error(error)
+    # Only the type is logged: messages from providers can repeat parts of a request.
+    log.error("%s failed: %s (%s)", request.path, type(error).__name__, status)
+    return jsonify({"error": message}), status
+
+
+def body():
+    return request.get_json(silent=True) or {}
+
+
+def required(data, field, message):
+    value = data.get(field)
+    value = value.strip() if isinstance(value, str) else value
+    if not value:
+        raise ApiError(message, 400)
+    return value
+
+
+def lecture_pieces(data):
+    """Transcript pieces sent back by the browser, so the server keeps no state between requests."""
+    if data.get("video_id") == SAMPLE_ID:
+        return group_captions(SAMPLE["captions"])
+    pieces = data.get("transcript") or []
+    if not isinstance(pieces, list):
+        raise ApiError("The transcript has the wrong format.", 400)
+    return [
+        {"text": str(p["text"]), "start": float(p.get("start", 0)), "end": float(p.get("end", 0))}
+        for p in pieces[:500]
+        if isinstance(p, dict) and p.get("text")
+    ]
+
+
+def load_captions(data):
+    """(video id, caption entries) for the YouTube link or the built-in sample in a request."""
+    if data.get("video_id") == SAMPLE_ID:
+        return SAMPLE_ID, fetch_captions(SAMPLE_ID)
+    video_id = extract_video_id(required(data, "youtube_url", "No YouTube URL provided"))
+    return video_id, fetch_captions(video_id)
+
+
+@app.route("/")
 def home():
-    return "Welcome to the Linear Depression Prediction API!"
-
-@app.route('/viva', methods=['POST']) #Route for viva_tool_final.py
-def viva():
-    try:
-        global viva_chat_history
-        data = request.get_json()
-        topics = data.get("topics", "")
-
-        if not topics:
-            return jsonify({"error": "No topics provided"}), 400
-
-        question, answer = generate_viva_questions_and_answer(topics, viva_chat_history)
-        return jsonify({"question": question, "answer": answer}), 200
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-
-@app.route('/viva/feedback', methods=['POST']) #Route for viva_tool_final.py
-def viva_feedback():
-    print("Feedback endpoint called")
-    global viva_chat_history
-    try:
-        data = request.form
-        print("Received data:", data)
-        question = data.get("question", "")
-        answer = data.get("answer", "")
-        user_answer = data.get("user_answer", "")
-
-        if not question or not answer or not user_answer:
-            print("Missing required fields")
-            return jsonify({"error": "Missing required fields"}), 400
-
-        if 'audio_file' not in request.files:
-            print("No audio file provided")
-            return jsonify({"error": "No audio file provided"}), 400
-        audio_file = request.files['audio_file']
-        print("Received audio file:", audio_file.filename)
-
-        # Save the audio file locally
-        with tempfile.NamedTemporaryFile(delete=False, suffix=".webm") as temp_audio_file:
-            audio_file.save(temp_audio_file.name)
-            temp_audio_file_path = temp_audio_file.name
-        print("Saved audio file to:", temp_audio_file_path)
-        
-        # Send the filename to the query function
-        # sentiment_scores = query(temp_audio_file_path)
-        # print("Sentiment scores:", sentiment_scores)
-        
-        # Remove the locally stored audio file
-        os.remove(temp_audio_file_path)
-        print("Removed audio file:", temp_audio_file_path)
-        
-        feedback = generate_feedback(question, answer, user_answer, viva_chat_history)
-        print("Feedback generated:", feedback)
-        
-        return jsonify({"feedback": feedback}), 200
-    except Exception as e:
-        print("Error:", str(e))
-        return jsonify({"error": str(e)}), 500
+    return "Vision ML service"
 
 
-@app.route('/quiz', methods=['POST']) # New route for generating quiz questions
-def quiz():
-    try:
-        data = request.get_json()
-        topic = data.get("topic", "")
-        num_questions = data.get("num_questions", 5)
-
-        if not topic:
-            return jsonify({"error": "No topic provided"}), 400
-
-        quiz_questions = generate_quiz(topic, num_questions)
-        return jsonify({"quiz_questions": quiz_questions}), 200
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-    
-# @app.route('/transcribe', methods=['POST'])
-# def transcribe():
-#     try:
-#         data = request.get_json()
-#         input_file = data.get("input_file", "")
-
-#         if not input_file:
-#             return jsonify({"error": "No input path or URL provided"}), 400
-
-#         transcript = get_transcription(input_file)
-        
-#         # Clear the transcripts list before adding the new transcript
-#         globals.transcripts.clear()
-#         globals.transcripts.append(transcript)
-        
-#         # Write the transcript to globals.py
-#         with open('globals.py', 'w') as f:
-#             f.write(f"transcripts = {globals.transcripts}\n") #can comment later
-        
-#         return jsonify({"transcript": transcript}), 200
-#     except Exception as e:
-#         return jsonify({"error": str(e)}), 500
+@app.route("/health")
+def health():
+    # Tells the settings screen which features have a server key. Never the keys themselves.
+    return jsonify({
+        "status": "ok",
+        "providers": {"groq": bool(os.getenv("GROQ_API_KEY")), "pinecone": bool(os.getenv("PINECONE_API_KEY"))},
+    })
 
 
-@app.route('/transcribe_with_timestamps', methods=['POST'])
+def make_notes(captions, video_id, key):
+    if key:
+        return generate_notes_from_yt_in(join_captions(captions), key)
+    return demo.notes(group_captions(captions), video_id)
+
+
+def make_keywords(captions, video_id, key):
+    if key:
+        return generate_keywords(join_captions(captions), key)
+    return demo.keywords(group_captions(captions), video_id)
+
+
+@app.route("/all", methods=["POST"])
+def load_lecture():
+    """Everything the study screen needs for one lecture."""
+    video_id, captions = load_captions(body())
+    pieces = group_captions(captions)
+    key = groq_key()
+    result = {
+        "video_id": video_id,
+        "title": SAMPLE["title"] if video_id == SAMPLE_ID else None,
+        "transcript_with_timestamps": pieces,
+        "notes": make_notes(captions, video_id, key),
+        "keywords": make_keywords(captions, video_id, key),
+        "demo": not key,
+    }
+    if pinecone_key():
+        try:
+            store_embeddings(pieces, video_id, pinecone_key())
+        except Exception as error:  # The notes are still good, so report this next to them.
+            result["warning"] = describe_error(error)[0]
+            log.error("/all could not store embeddings: %s", type(error).__name__)
+    return jsonify(result)
+
+
+@app.route("/transcribe_with_timestamps", methods=["POST"])
 def transcribe_with_timestamps():
-    try:
-        data = request.get_json()
-        youtube_url = data.get("youtube_url", "")
-
-        if not youtube_url:
-            return jsonify({"error": "No YouTube URL provided"}), 400
-
-        transcript_with_timestamps = get_transcript_with_timestamps(youtube_url)
-        return jsonify({"transcript_with_timestamps": transcript_with_timestamps}), 200
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-    
-    
-
-    
-    
+    _, captions = load_captions(body())
+    return jsonify({"transcript_with_timestamps": group_captions(captions)})
 
 
-@app.route('/transcribe_text', methods=['POST'])
+@app.route("/transcribe_text", methods=["POST"])
 def transcribe_text():
-    try:
-        data = request.get_json()
-        youtube_url = data.get("youtube_url", "")
+    _, captions = load_captions(body())
+    return jsonify({"transcript_text": join_captions(captions)})
 
-        if not youtube_url:
-            return jsonify({"error": "No YouTube URL provided"}), 400
 
-        transcript_text = get_transcript_text(youtube_url)
-        return jsonify({"transcript_text": transcript_text}), 200
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
+@app.route("/transcribe", methods=["POST"])
+def transcribe():
+    """Speech to text for an uploaded video. There is no demo version: only a model can hear the audio."""
+    video = request.files.get("video")
+    if not video:
+        raise ApiError("No video file provided", 400)
+    if not groq_key():
+        raise ApiError("Transcribing an uploaded video needs a Groq key. Add one in Settings.", 400)
+    return jsonify({"segments": transcribe_file(video.filename, video.read(), groq_key())})
 
-    
-@app.route('/yt_notes', methods=['POST']) #Route for yt_notes.py
+
+@app.route("/yt_notes", methods=["POST"])
 def yt_notes():
-    try:
-        data = request.get_json()
-        youtube_url = data.get("youtube_url", "")
+    video_id, captions = load_captions(body())
+    return jsonify({"notes": make_notes(captions, video_id, groq_key()), "demo": not groq_key()})
 
-        if not youtube_url:
-            return jsonify({"error": "No YouTube URL provided"}), 400
 
-        notes = generate_notes_from_yt_in(youtube_url)
-        return jsonify({"notes": notes}), 200
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-    
-
-@app.route('/generate_keywords', methods=['POST']) # New route for generating keywords
+@app.route("/generate_keywords", methods=["POST"])
 def generate_keywords_route():
-    try:
-        data = request.get_json()
-        youtube_url = data.get("youtube_url", "")
+    video_id, captions = load_captions(body())
+    return jsonify({"keywords": make_keywords(captions, video_id, groq_key()), "demo": not groq_key()})
 
-        if not youtube_url:
-            return jsonify({"error": "No YouTube URL provided"}), 400
 
-        keywords = generate_keywords(youtube_url)
-        return jsonify({"keywords": keywords}), 200
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-    
-
-@app.route('/all', methods=['POST'])
-def all():
-    try:
-        data = request.get_json()
-        youtube_url = data.get("youtube_url", "")
-
-        if not youtube_url:
-            return jsonify({"error": "No YouTube URL provided"}), 400
-
-        transcript_with_timestamps = get_transcript_with_timestamps(youtube_url)
-        print("Extracted transcript with timestamps")
-        transcript_text = get_transcript_text(youtube_url)
-        print("Extracted transcript text")
-        notes = generate_notes_from_yt_in(transcript_text)
-        print("Generated notes")
-        keywords = generate_keywords(transcript_text)
-        print("Generated keywords")
-        # title_and_description = generate_title_and_description(transcript_text)
-
-        # Store embeddings
-        store_embeddings()
-        print("Stored embeddings")
-
-        return jsonify({"transcript_with_timestamps": transcript_with_timestamps, "notes": notes, "keywords": keywords}), 200
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-    
-@app.route('/query', methods=['POST', 'OPTIONS'])
+@app.route("/query", methods=["POST"])
 def query_route():
-    if request.method == 'OPTIONS':  # Handle preflight request
-        return '', 200
+    data = body()
+    query_text = required(data, "query", "No query provided")
+    video_id = required(data, "video_id", "Load a lecture before asking about it.")
+    pieces = lecture_pieces(data)
 
+    passages, retrieval = [], "pinecone"
+    if pinecone_key():
+        passages = query_pinecone(query_text, video_id, pinecone_key())
+        if not passages and pieces:
+            # The key was added after this lecture was loaded. New vectors take a moment to
+            # become searchable, so this question uses keyword search.
+            store_embeddings(pieces, video_id, pinecone_key())
+    if not passages:
+        retrieval = "keyword"
+        passages = search(query_text, pieces)
+
+    if groq_key():
+        answer = answer_using_relevant_text(query_text, "---".join(p["text"] for p in passages), groq_key())
+    else:
+        answer = demo.answer(query_text, passages, video_id)
+    return jsonify({
+        "response": answer,
+        "sources": sorted(({"start": p["start"], "end": p["end"]} for p in passages), key=lambda p: p["start"]),
+        "retrieval": retrieval,
+        "demo": not groq_key(),
+    })
+
+
+@app.route("/quiz", methods=["POST"])
+def quiz():
+    data = body()
+    topic = required(data, "topic", "No topic provided")
     try:
-        data = request.get_json()
-        query_text = data.get("query", "")
+        num_questions = max(1, min(10, int(data.get("num_questions", 5))))
+    except (TypeError, ValueError):
+        raise ApiError("num_questions must be a number.", 400)
+    if groq_key():
+        questions = generate_quiz(topic, num_questions, groq_key())
+    else:
+        questions = demo.quiz(topic, num_questions, lecture_pieces(data), data.get("video_id"))
+    return jsonify({"quiz_questions": questions, "demo": not groq_key()})
 
-        if not query_text:
-            return jsonify({"error": "No query provided"}), 400
 
-        response = query_pinecone(query_text)
-        return jsonify({"response": response}), 200
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-    
-def load_data(filepath): 
-    data=[]
-    with open(filepath, 'r') as file:
-        for line in file:
-            data.append(json.loads(line))
-    return data
+@app.route("/viva", methods=["POST"])
+def viva():
+    data = body()
+    topics = required(data, "topics", "No topics provided")
+    history = [str(h) for h in data.get("history") or []]
+    if groq_key():
+        question, answer = generate_viva_questions_and_answer(topics, to_messages(history), groq_key())
+    else:
+        question, answer = demo.viva_question(topics, history, lecture_pieces(data), data.get("video_id"))
+    return jsonify({"question": question, "answer": answer, "demo": not groq_key()})
 
-def filter_and_group_data(data, keyword):
-    filtered_data = [post for post in data if keyword.lower() in post['data']['selftext'].lower() or keyword.lower() in post['data']['title'].lower()]
-    grouped_data = defaultdict(int)
-    
-    for post in filtered_data:
-        date = datetime.utcfromtimestamp(post['data']['created_utc']).strftime('%Y-%m-%d')
-        grouped_data[date] += 1
-    
-    return grouped_data
 
-data = load_data('C:/Users/admin/Downloads/data.jsonl')
+@app.route("/viva/feedback", methods=["POST"])
+def viva_feedback():
+    """Feedback on a typed or spoken answer. Speech is turned into text in the browser, so no audio is needed."""
+    data = body()
+    question = required(data, "question", "Missing required fields")
+    answer = required(data, "answer", "Missing required fields")
+    user_answer = required(data, "user_answer", "Missing required fields")
+    literal = literal_score(answer.replace("Answer:", ""), user_answer)
+    if groq_key():
+        history = to_messages(data.get("history"))
+        feedback = generate_feedback(question, answer, user_answer, history, literal, groq_key())
+    else:
+        feedback = demo.viva_feedback(question, answer, user_answer, literal)
+    return jsonify({"feedback": feedback, "literal_score": literal, "demo": not groq_key()})
 
-@app.route('/filter_posts', methods=['GET'])
-def filter_posts():
-    keyword = request.args.get('keyword')
-    if not keyword:
-        return jsonify({"error": "Keyword is required"}), 400
-    
-    grouped_data = filter_and_group_data(data, keyword)
-    return jsonify(grouped_data)
 
-if __name__ == '__main__':
-    app.run(debug=False, port=5001)
+if __name__ == "__main__":
+    app.run(debug=False, host="0.0.0.0", port=int(os.getenv("PORT", 5001)))

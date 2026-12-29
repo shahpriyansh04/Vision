@@ -1,6 +1,6 @@
 from pinecone import Pinecone
 
-pc = Pinecone("pcsk_52Dzds_A9UACW6JuvwVDbSXA7PSDPt3dkvwypgWJUbdkndZEwvRrSM6McVBE1PENCzBmn2")
+pc = Pinecone("YOUR_PINECONE_API_KEY")
 
 # Embed data
 data = [

@@ -1,13 +1,14 @@
 const mongoose= require('mongoose')
 const bcrypt= require('bcryptjs')
 const jwt= require('jsonwebtoken')
+const { jwtSecret, jwtLifetime }= require('../utils/config')
 
 const UserSchema= new mongoose.Schema({
 name:{
     type: String,
     required: [true, "Please Enter Your Name"],
-    minLength: 2,
-    maxLength: 20
+    minLength: [2, "Name must have at least 2 characters"],
+    maxLength: [20, "Name can have at most 20 characters"]
 },
 email: {
     type: String,
@@ -18,7 +19,7 @@ email: {
 password:{
     type: String,
     required: [true, "Please Enter a password"],
-    minLength: 6,
+    minLength: [6, "Password must have at least 6 characters"],
 }
 })
 
@@ -30,8 +31,8 @@ UserSchema.pre('save', async function(){
 UserSchema.methods.createJWT = function () {
     return jwt.sign(
       { userId: this._id, name: this.name },
-      'thisismyrandomsecret',
-      { expiresIn: process.env.JWT_LIFETIME }
+      jwtSecret,
+      { expiresIn: jwtLifetime }
     );
   };
 

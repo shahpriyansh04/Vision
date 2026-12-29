@@ -1,20 +1,9 @@
-from dotenv import load_dotenv
 from langchain_core.prompts import ChatPromptTemplate
-from langchain_groq import ChatGroq
-load_dotenv()
-import os
-GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 
-from youtube_transcript_api import YouTubeTranscriptApi
-from transcripts_from_yt_final import get_transcript_text
-    
-# Example usage
-# youtube_video_url = "https://www.youtube.com/watch?v=oW7USk5x4do"
-# transcript_text = extract_transcript(youtube_video_url)
-# print(transcript_text)
+from providers import get_llm
 
-def generate_notes_from_yt_in(transcript_text):
-    # transcript_text = get_transcript_text(youtube_url)
+
+def generate_notes_from_yt_in(transcript_text, api_key):
     prompt = """
     You are an expert at making notes for exam purposes from YouTube videos. I will provide you with a transcript of a YouTube video, 
     and you need to generate detailed notes based on the content of the video.
@@ -33,23 +22,17 @@ def generate_notes_from_yt_in(transcript_text):
     The notes should be in markdown format strictly.
     """
 
-
-    llm = ChatGroq(temperature=0, groq_api_key=GROQ_API_KEY, model_name="llama-3.1-8b-instant")
-
     # Build the full prompt with the transcript text
     actual_prompt = ChatPromptTemplate.from_messages([
-        ("system", prompt + transcript_text),
+        ("system", prompt + "{transcript}"),
         ("human", "{input}")
     ])
 
-    chain = actual_prompt | llm
-    response = chain.invoke({"input": "generate notes from the information provided"})
-    
+    chain = actual_prompt | get_llm(api_key, temperature=0)
+    response = chain.invoke({
+        "transcript": transcript_text,
+        "input": "generate notes from the information provided",
+    })
+
     # Return the notes content
     return response.content
-
-# a = generate_notes_from_yt_in("https://www.youtube.com/watch?v=FMtayizdFiw") 
-# print(a)
-# generate_notes_from_yt_in("https://www.youtube.com/watch?v=5iTOphGnCtg&t")
-
-
